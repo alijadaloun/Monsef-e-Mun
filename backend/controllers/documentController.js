@@ -1,309 +1,184 @@
-const { query } = require('../db/connection');
+const { v4: uuidv4 } = require('uuid');
+const DocumentModel = require('../models/document.model');
+const DocumentStatusHistoryModel = require('../models/documentStatusHistory.model');
+const DocumentAttachmentModel = require('../models/documentAttachment.model');
+const ServiceRequestDocumentModel = require('../models/serviceRequestDocument.model');
+const { ensureRecordExists } = require('../utils/dbValidators');
+const { sendSuccess, sendError, handleControllerError } = require('../utils/response');
 
-// Get all documents with user and doctype information
+const VALID_DOCUMENT_STATUSES = ['pending', 'reviewing', 'approved', 'rejected'];
+
 const getAllDocuments = async (req, res) => {
   try {
-    const result = await query(`
-      SELECT 
-        d.document_id,
-        d.user_id,
-        d.type_id,
-        d.status,
-        d.request_date,
-        d.issue_date,
-        d.notes,
-        u.username as user_name,
-        u.email as user_email,
-        dt.type_name,
-        dt.description
-      FROM document d
-      JOIN \`User\` u ON d.user_id = u.user_id
-      JOIN documenttype dt ON d.type_id = dt.type_id
-      ORDER BY d.request_date DESC
-    `);
-    
-    res.status(200).json({
-      success: true,
-      data: result.rows,
-      count: result.rowCount
+    const { status, user_id, document_type_id } = req.query;
+    const documents = await DocumentModel.findAll({ status, user_id, document_type_id });
+    return sendSuccess(res, 200, 'Documents retrieved successfully', {
+      items: documents,
+      count: documents.length
     });
   } catch (error) {
-    console.error('Error fetching documents:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching documents',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error fetching documents');
   }
 };
 
-// Get document by ID
 const getDocumentById = async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await query(`
-      SELECT 
-        d.document_id,
-        d.user_id,
-        d.type_id,
-        d.status,
-        d.request_date,
-        d.issue_date,
-        d.notes,
-        u.username as user_name,
-        u.email as user_email,
-        dt.type_name,
-        dt.description
-      FROM document d
-      JOIN \`User\` u ON d.user_id = u.user_id
-      JOIN documenttype dt ON d.type_id = dt.type_id
-      WHERE d.document_id = ?
-    `, [id]);
-    
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Document not found'
-      });
+    const document = await DocumentModel.findById(id);
+
+    if (!document) {
+      return sendError(res, 404, 'Document not found', null);
     }
-    
-    res.status(200).json({
-      success: true,
-      data: result.rows[0]
-    });
+
+    return sendSuccess(res, 200, 'Document retrieved successfully', document);
   } catch (error) {
-    console.error('Error fetching document:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching document',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error fetching document');
   }
 };
 
-// Get documents by user ID
 const getDocumentsByUserId = async (req, res) => {
   try {
     const { userId } = req.params;
-    const result = await query(`
-      SELECT 
-        d.document_id,
-        d.user_id,
-        d.type_id,
-        d.status,
-        d.request_date,
-        d.issue_date,
-        d.notes,
-        u.username as user_name,
-        u.email as user_email,
-        dt.type_name,
-        dt.description
-      FROM document d
-      JOIN \`User\` u ON d.user_id = u.user_id
-      JOIN documenttype dt ON d.type_id = dt.type_id
-      WHERE d.user_id = ?
-      ORDER BY d.request_date DESC
-    `, [userId]);
-    
-    res.status(200).json({
-      success: true,
-      data: result.rows,
-      count: result.rowCount
+    await ensureRecordExists('users', userId, 'User');
+    const documents = await DocumentModel.findByUserId(userId);
+    return sendSuccess(res, 200, 'User documents retrieved successfully', {
+      items: documents,
+      count: documents.length
     });
   } catch (error) {
-    console.error('Error fetching user documents:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching user documents',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error fetching user documents');
   }
 };
 
-// Create new document
 const createDocument = async (req, res) => {
   try {
-    const { user_id, type_id, notes } = req.body;
-    
-    // Validate required fields
-    if (!user_id || !type_id) {
-      return res.status(400).json({
-        success: false,
-        message: 'User ID and Type ID are required'
-      });
+    const { user_id, document_type_id, status = 'pending' } = req.body;
+
+    if (!user_id || !document_type_id) {
+      return sendError(res, 400, 'user_id and document_type_id are required');
     }
-    
-    // Check if user exists
-    const userCheck = await query('SELECT * FROM \`User\` WHERE user_id = ?', [user_id]);
-    if (userCheck.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
+
+    if (!VALID_DOCUMENT_STATUSES.includes(status)) {
+      return sendError(res, 400, `Invalid status. Must be one of: ${VALID_DOCUMENT_STATUSES.join(', ')}`);
     }
-    
-    // Check if document type exists
-    const docTypeCheck = await query('SELECT * FROM documenttype WHERE type_id = ?', [type_id]);
-    if (docTypeCheck.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Document type not found'
-      });
-    }
-    
-    const result = await query(
-      'INSERT INTO document (user_id, type_id, status, request_date, notes) VALUES (?, ?, "pending", NOW(), ?)',
-      [user_id, type_id, notes]
-    );
-    
-    // Get the created document with joins
-    const newDocument = await query(`
-      SELECT 
-        d.document_id,
-        d.user_id,
-        d.type_id,
-        d.status,
-        d.request_date,
-        d.issue_date,
-        d.notes,
-        u.username as user_name,
-        u.email as user_email,
-        dt.type_name,
-        dt.description
-      FROM document d
-      JOIN \`User\` u ON d.user_id = u.user_id
-      JOIN documenttype dt ON d.type_id = dt.type_id
-      WHERE d.document_id = ?
-    `, [result.insertId]);
-    
-    res.status(201).json({
-      success: true,
-      message: 'Document created successfully',
-      data: newDocument.rows[0]
-    });
+
+    await ensureRecordExists('users', user_id, 'User');
+    await ensureRecordExists('document_types', document_type_id, 'Document type');
+
+    const documentId = uuidv4();
+    const document = await DocumentModel.create({ id: documentId, user_id, document_type_id, status });
+    return sendSuccess(res, 201, 'Document created successfully', document);
   } catch (error) {
-    console.error('Error creating document:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error creating document',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error creating document');
   }
 };
 
-// Update document
 const updateDocument = async (req, res) => {
   try {
     const { id } = req.params;
-    const { user_id, type_id, status, issue_date, notes } = req.body;
-    
-    // Check if document exists
-    const existingDocument = await query('SELECT * FROM document WHERE document_id = ?', [id]);
-    if (existingDocument.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Document not found'
-      });
+    const { user_id, document_type_id } = req.body;
+
+    const existingDocument = await ensureRecordExists('documents', id, 'Document');
+
+    if (!user_id && !document_type_id) {
+      return sendError(res, 400, 'No fields provided to update');
     }
-    
-    // Validate user_id if provided
+
     if (user_id) {
-      const userCheck = await query('SELECT * FROM \`User\` WHERE user_id = ?', [user_id]);
-      if (userCheck.rows.length === 0) {
-        return res.status(404).json({
-          success: false,
-          message: 'User not found'
-        });
-      }
+      await ensureRecordExists('users', user_id, 'User');
     }
-    
-    // Validate type_id if provided
-    if (type_id) {
-      const docTypeCheck = await query('SELECT * FROM documenttype WHERE type_id = ?', [type_id]);
-      if (docTypeCheck.rows.length === 0) {
-        return res.status(404).json({
-          success: false,
-          message: 'Document type not found'
-        });
-      }
+
+    if (document_type_id) {
+      await ensureRecordExists('document_types', document_type_id, 'Document type');
     }
-    
-    // Validate status if provided
-    const validStatuses = ['pending', 'approved', 'rejected', 'in_progress'];
-    if (status && !validStatuses.includes(status)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid status. Must be one of: pending, approved, rejected, in_progress'
-      });
+
+    const updateData = {};
+    if (user_id) updateData.user_id = user_id;
+    if (document_type_id) updateData.document_type_id = document_type_id;
+
+    if (Object.keys(updateData).length > 0) {
+      await DocumentModel.update(id, updateData);
     }
-    
-    await query(
-      'UPDATE document SET user_id = COALESCE(?, user_id), type_id = COALESCE(?, type_id), status = COALESCE(?, status), issue_date = COALESCE(?, issue_date), notes = COALESCE(?, notes) WHERE document_id = ?',
-      [user_id, type_id, status, issue_date, notes, id]
-    );
-    
-    // Get the updated document with joins
-    const updatedDocument = await query(`
-      SELECT 
-        d.document_id,
-        d.user_id,
-        d.type_id,
-        d.status,
-        d.request_date,
-        d.issue_date,
-        d.notes,
-        u.username as user_name,
-        u.email as user_email,
-        dt.type_name,
-        dt.description
-      FROM document d
-      JOIN \`User\` u ON d.user_id = u.user_id
-      JOIN documenttype dt ON d.type_id = dt.type_id
-      WHERE d.document_id = ?
-    `, [id]);
-    
-    res.status(200).json({
-      success: true,
-      message: 'Document updated successfully',
-      data: updatedDocument.rows[0]
-    });
+
+    const updatedDocument = await DocumentModel.findById(id);
+    return sendSuccess(res, 200, 'Document updated successfully', updatedDocument || existingDocument);
   } catch (error) {
-    console.error('Error updating document:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error updating document',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error updating document');
   }
 };
 
-// Delete document
+const changeDocumentStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, changed_by, reason } = req.body;
+
+    if (!status || !changed_by) {
+      return sendError(res, 400, 'status and changed_by are required');
+    }
+
+    if (!VALID_DOCUMENT_STATUSES.includes(status)) {
+      return sendError(res, 400, `Invalid status. Must be one of: ${VALID_DOCUMENT_STATUSES.join(', ')}`);
+    }
+
+    const document = await ensureRecordExists('documents', id, 'Document');
+    if (document.status === status) {
+      return sendError(res, 400, 'Document is already in the requested status');
+    }
+
+    await ensureRecordExists('users', changed_by, 'Changed by user');
+
+    await DocumentModel.update(id, { status });
+
+    await DocumentStatusHistoryModel.create({
+      document_id: id,
+      old_status: document.status,
+      new_status: status,
+      changed_by,
+      reason
+    });
+
+    const updatedDocument = await DocumentModel.findById(id);
+    return sendSuccess(res, 200, 'Document status updated successfully', updatedDocument);
+  } catch (error) {
+    return handleControllerError(res, error, 'Error updating document status');
+  }
+};
+
 const deleteDocument = async (req, res) => {
   try {
     const { id } = req.params;
-    
-    // Check if document exists
-    const existingDocument = await query('SELECT * FROM document WHERE document_id = ?', [id]);
-    if (existingDocument.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Document not found'
-      });
+    await ensureRecordExists('documents', id, 'Document');
+
+    const hasAttachments = await DocumentModel.hasAttachments(id);
+    if (hasAttachments) {
+      return sendError(res, 400, 'Cannot delete document with existing attachments. Remove attachments first.');
     }
-    
-    await query('DELETE FROM document WHERE document_id = ?', [id]);
-    
-    res.status(200).json({
-      success: true,
-      message: 'Document deleted successfully'
+
+    const hasLinkedRequests = await DocumentModel.hasLinkedRequests(id);
+    if (hasLinkedRequests) {
+      return sendError(res, 400, 'Cannot delete document linked to service requests. Unlink requests first.');
+    }
+
+    await DocumentStatusHistoryModel.deleteByDocumentId(id);
+    await DocumentModel.deleteById(id);
+
+    return sendSuccess(res, 200, 'Document deleted successfully', null);
+  } catch (error) {
+    return handleControllerError(res, error, 'Error deleting document');
+  }
+};
+
+const getDocumentHistory = async (req, res) => {
+  try {
+    const { id } = req.params;
+    await ensureRecordExists('documents', id, 'Document');
+    const history = await DocumentStatusHistoryModel.findByDocumentId(id);
+    return sendSuccess(res, 200, 'Document history retrieved successfully', {
+      items: history,
+      count: history.length
     });
   } catch (error) {
-    console.error('Error deleting document:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error deleting document',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error fetching document history');
   }
 };
 
@@ -313,5 +188,7 @@ module.exports = {
   getDocumentsByUserId,
   createDocument,
   updateDocument,
-  deleteDocument
+  changeDocumentStatus,
+  deleteDocument,
+  getDocumentHistory
 };

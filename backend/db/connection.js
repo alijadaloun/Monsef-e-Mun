@@ -27,17 +27,20 @@ pool.on('error', (err) => {
 });
 
 // Helper function to execute queries
-const query = async (text, params) => {
+const query = async (text, params = []) => {
   const start = Date.now();
   try {
-    const [rows, fields] = await pool.execute(text, params);
+    const [result] = await pool.execute(text, params);
     const duration = Date.now() - start;
-    console.log('Executed query', { text, duration, rows: rows.length });
-    // Normalize MySQL result to match PostgreSQL format
-    return {
-      rows: rows,
-      rowCount: rows.length
+    const isArrayResult = Array.isArray(result);
+    const normalized = {
+      rows: isArrayResult ? result : [],
+      rowCount: isArrayResult ? result.length : result.affectedRows || 0,
+      insertId: !isArrayResult && result.insertId ? result.insertId : null,
+      affectedRows: !isArrayResult ? result.affectedRows || 0 : result.length
     };
+    console.log('Executed query', { text, duration, rows: normalized.rowCount });
+    return normalized;
   } catch (error) {
     console.error('Database query error:', error);
     throw error;

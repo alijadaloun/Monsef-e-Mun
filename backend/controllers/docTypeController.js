@@ -1,181 +1,112 @@
-const { query } = require('../db/connection');
+const DocumentTypeModel = require('../models/documentType.model');
+const DocumentModel = require('../models/document.model');
+const { ensureRecordExists, ensureUniqueValue } = require('../utils/dbValidators');
+const { sendSuccess, sendError, handleControllerError } = require('../utils/response');
 
-// Get all document types
+const formatDocumentType = (row) => ({
+  id: row.id,
+  name: row.name,
+  description: row.description,
+  requires_approval: row.requires_approval
+});
+
 const getAllDocTypes = async (req, res) => {
   try {
-    const result = await query('SELECT type_id, type_name, description FROM documenttype ORDER BY type_name ASC');
-    res.status(200).json({
-      success: true,
-      data: result.rows,
-      count: result.rowCount
+    const docTypes = await DocumentTypeModel.findAll();
+    return sendSuccess(res, 200, 'Document types retrieved successfully', {
+      items: docTypes.map(formatDocumentType),
+      count: docTypes.length
     });
   } catch (error) {
-    console.error('Error fetching document types:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching document types',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error fetching document types');
   }
 };
 
-// Get document type by ID
 const getDocTypeById = async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await query('SELECT type_id, type_name, description FROM documenttype WHERE type_id = ?', [id]);
-    
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Document type not found'
-      });
+    const docType = await DocumentTypeModel.findById(id);
+
+    if (!docType) {
+      return sendError(res, 404, 'Document type not found', null);
     }
-    
-    res.status(200).json({
-      success: true,
-      data: result.rows[0]
-    });
+
+    return sendSuccess(res, 200, 'Document type retrieved successfully', formatDocumentType(docType));
   } catch (error) {
-    console.error('Error fetching document type:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching document type',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error fetching document type');
   }
 };
 
-// Create new document type
 const createDocType = async (req, res) => {
   try {
-    const { type_name, description } = req.body;
-    
-    // Validate required fields
-    if (!type_name) {
-      return res.status(400).json({
-        success: false,
-        message: 'Type name is required'
-      });
+    const { name, description, requires_approval = true } = req.body;
+
+    if (!name) {
+      return sendError(res, 400, 'name is required');
     }
-    
-    // Check if document type already exists
-    const existingDocType = await query('SELECT * FROM documenttype WHERE type_name = ?', [type_name]);
-    if (existingDocType.rows.length > 0) {
-      return res.status(409).json({
-        success: false,
-        message: 'Document type with this name already exists'
-      });
+
+    const isUnique = await ensureUniqueValue('document_types', 'name', name);
+    if (!isUnique) {
+      return sendError(res, 409, 'Document type with this name already exists');
     }
-    
-    const result = await query(
-      'INSERT INTO documenttype (type_name, description) VALUES (?, ?)',
-      [type_name, description]
-    );
-    
-    // Get the inserted document type
-    const newDocType = await query('SELECT type_id, type_name, description FROM documenttype WHERE type_name = ?', [type_name]);
-    
-    res.status(201).json({
-      success: true,
-      message: 'Document type created successfully',
-      data: newDocType.rows[0]
-    });
+
+    const docType = await DocumentTypeModel.create({ name, description, requires_approval });
+    return sendSuccess(res, 201, 'Document type created successfully', formatDocumentType(docType));
   } catch (error) {
-    console.error('Error creating document type:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error creating document type',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error creating document type');
   }
 };
 
-// Update document type
 const updateDocType = async (req, res) => {
   try {
     const { id } = req.params;
-    const { type_name, description } = req.body;
-    
-    // Check if document type exists
-    const existingDocType = await query('SELECT * FROM documenttype WHERE type_id = ?', [id]);
-    if (existingDocType.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Document type not found'
-      });
+    const { name, description, requires_approval } = req.body;
+
+    await ensureRecordExists('document_types', id, 'Document type');
+
+    if (name === undefined && description === undefined && requires_approval === undefined) {
+      return sendError(res, 400, 'No fields provided to update');
     }
-    
-    // Check if type_name is being changed and if it already exists
-    if (type_name && type_name !== existingDocType.rows[0].type_name) {
-      const nameCheck = await query('SELECT * FROM documenttype WHERE type_name = ? AND type_id != ?', [type_name, id]);
-      if (nameCheck.rows.length > 0) {
-        return res.status(409).json({
-          success: false,
-          message: 'Document type name already exists'
-        });
+
+    if (name !== undefined) {
+      const isUnique = await ensureUniqueValue('document_types', 'name', name, id);
+      if (!isUnique) {
+        return sendError(res, 409, 'Document type with this name already exists');
       }
     }
-    
-    await query(
-      'UPDATE documenttype SET type_name = COALESCE(?, type_name), description = COALESCE(?, description) WHERE type_id = ?',
-      [type_name, description, id]
-    );
-    
-    // Get the updated document type
-    const result = await query('SELECT type_id, type_name, description FROM documenttype WHERE type_id = ?', [id]);
-    
-    res.status(200).json({
-      success: true,
-      message: 'Document type updated successfully',
-      data: result.rows[0]
-    });
+
+    const docType = await DocumentTypeModel.update(id, { name, description, requires_approval });
+    return sendSuccess(res, 200, 'Document type updated successfully', formatDocumentType(docType));
   } catch (error) {
-    console.error('Error updating document type:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error updating document type',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error updating document type');
   }
 };
 
-// Delete document type
 const deleteDocType = async (req, res) => {
   try {
     const { id } = req.params;
-    
-    // Check if document type exists
-    const existingDocType = await query('SELECT * FROM documenttype WHERE type_id = ?', [id]);
-    if (existingDocType.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Document type not found'
-      });
+    await ensureRecordExists('document_types', id, 'Document type');
+
+    const hasDocuments = await DocumentTypeModel.hasDocuments(id);
+    if (hasDocuments) {
+      return sendError(res, 400, 'Cannot delete document type with existing documents. Reassign or delete documents first.');
     }
-    
-    // Check if document type has documents
-    const docTypeDocuments = await query('SELECT * FROM document WHERE type_id = ?', [id]);
-    if (docTypeDocuments.rows.length > 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Cannot delete document type with existing documents. Please delete documents first.'
-      });
-    }
-    
-    await query('DELETE FROM documenttype WHERE type_id = ?', [id]);
-    
-    res.status(200).json({
-      success: true,
-      message: 'Document type deleted successfully'
-    });
+
+    await DocumentTypeModel.deleteById(id);
+    return sendSuccess(res, 200, 'Document type deleted successfully', null);
   } catch (error) {
-    console.error('Error deleting document type:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error deleting document type',
-      error: error.message
-    });
+    return handleControllerError(res, error, 'Error deleting document type');
+  }
+};
+
+const toggleDocTypeApproval = async (req, res) => {
+  try {
+    const { id } = req.params;
+    await ensureRecordExists('document_types', id, 'Document type');
+    const docType = await DocumentTypeModel.toggleApproval(id);
+    return sendSuccess(res, 200, 'Document type approval requirement toggled successfully', formatDocumentType(docType));
+  } catch (error) {
+    return handleControllerError(res, error, 'Error toggling document type approval');
   }
 };
 
@@ -184,5 +115,6 @@ module.exports = {
   getDocTypeById,
   createDocType,
   updateDocType,
-  deleteDocType
+  deleteDocType,
+  toggleDocTypeApproval
 };

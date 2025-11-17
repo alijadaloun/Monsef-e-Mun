@@ -1,81 +1,117 @@
 const express = require('express');
 const router = express.Router();
+
 const {
   getAllDocuments,
   getDocumentById,
   getDocumentsByUserId,
   createDocument,
   updateDocument,
-  deleteDocument
+  changeDocumentStatus,
+  deleteDocument,
+  getDocumentHistory
 } = require('../controllers/documentController');
+// const { requireAuth, requireRoles, requireSelfOrRoles } = require('../middleware/authorization');
 
 /**
- * @swagger
- * tags:
- *   name: Documents
- *   description: Document request management endpoints
- */
-
-/**
- * @swagger
+ * @openapi
  * /api/documents:
  *   get:
- *     summary: Get all documents with user and doctype information
  *     tags: [Documents]
+ *     summary: List documents
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: user_id
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: document_type_id
+ *         schema:
+ *           type: string
  *     responses:
- *       200:
- *         description: List of all documents
+ *       '200':
+ *         description: Success
+ *       '500':
+ *         description: Server Error
  */
 router.get('/', getAllDocuments);
 
 /**
- * @swagger
+ * @openapi
  * /api/documents/user/{userId}:
  *   get:
- *     summary: Get documents by user ID
  *     tags: [Documents]
+ *     summary: List user documents
  *     parameters:
  *       - in: path
  *         name: userId
  *         required: true
  *         schema:
- *           type: integer
- *         description: User ID
- *         example: 1
+ *           type: string
  *     responses:
- *       200:
- *         description: List of documents for the specified user
+ *       '200':
+ *         description: Success
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
 router.get('/user/:userId', getDocumentsByUserId);
 
 /**
- * @swagger
- * /api/documents/{id}:
+ * @openapi
+ * /api/documents/{id}/history:
  *   get:
- *     summary: Get document by ID
  *     tags: [Documents]
+ *     summary: Get document history
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
- *         description: Document ID
- *         example: 1
+ *           type: string
  *     responses:
- *       200:
- *         description: Document details with user and doctype information
- *       404:
- *         description: Document not found
+ *       '200':
+ *         description: Success
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
+ */
+router.get('/:id/history', getDocumentHistory);
+
+/**
+ * @openapi
+ * /api/documents/{id}:
+ *   get:
+ *     tags: [Documents]
+ *     summary: Get document
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Success
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
 router.get('/:id', getDocumentById);
 
 /**
- * @swagger
+ * @openapi
  * /api/documents:
  *   post:
- *     summary: Create a new document request
  *     tags: [Documents]
+ *     summary: Create document
  *     requestBody:
  *       required: true
  *       content:
@@ -84,44 +120,40 @@ router.get('/:id', getDocumentById);
  *             type: object
  *             required:
  *               - user_id
- *               - doctype_id
+ *               - document_type_id
  *             properties:
  *               user_id:
- *                 type: integer
- *                 description: ID of the user requesting the document
- *                 example: 1
- *               doctype_id:
- *                 type: integer
- *                 description: ID of the document type
- *                 example: 1
- *               notes:
  *                 type: string
- *                 description: Additional notes for the document request
- *                 example: Need for passport application
+ *               document_type_id:
+ *                 type: integer
+ *               status:
+ *                 type: string
+ *           example:
+ *             user_id: "1"
+ *             document_type_id: 2
+ *             status: pending
  *     responses:
- *       201:
- *         description: Document request created successfully
- *       400:
- *         description: Bad request - missing required fields
- *       404:
- *         description: User or document type not found
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '500':
+ *         description: Server Error
  */
 router.post('/', createDocument);
 
 /**
- * @swagger
+ * @openapi
  * /api/documents/{id}:
  *   put:
- *     summary: Update document by ID
  *     tags: [Documents]
+ *     summary: Update document
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
- *         description: Document ID
- *         example: 1
+ *           type: string
  *     requestBody:
  *       required: true
  *       content:
@@ -130,51 +162,89 @@ router.post('/', createDocument);
  *             type: object
  *             properties:
  *               user_id:
- *                 type: integer
- *                 description: ID of the user requesting the document
- *                 example: 1
- *               doctype_id:
- *                 type: integer
- *                 description: ID of the document type
- *                 example: 1
- *               status:
  *                 type: string
- *                 enum: [pending, approved, rejected, in_progress]
- *                 description: Current status of the document request
- *                 example: approved
- *               notes:
- *                 type: string
- *                 description: Additional notes for the document request
- *                 example: Document approved and ready for pickup
+ *               document_type_id:
+ *                 type: integer
+ *           example:
+ *             user_id: "1"
+ *             document_type_id: 3
  *     responses:
- *       200:
- *         description: Document updated successfully
- *       400:
- *         description: Bad request - invalid status or missing references
- *       404:
- *         description: Document, user, or document type not found
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
 router.put('/:id', updateDocument);
 
 /**
- * @swagger
- * /api/documents/{id}:
- *   delete:
- *     summary: Delete document by ID
+ * @openapi
+ * /api/documents/{id}/status:
+ *   patch:
  *     tags: [Documents]
+ *     summary: Change document status
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
- *         description: Document ID
- *         example: 1
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *               - changed_by
+ *             properties:
+ *               status:
+ *                 type: string
+ *               changed_by:
+ *                 type: string
+ *               reason:
+ *                 type: string
+ *           example:
+ *             status: approved
+ *             changed_by: "11"
+ *             reason: Verified
  *     responses:
- *       200:
- *         description: Document deleted successfully
- *       404:
- *         description: Document not found
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
+ */
+router.patch('/:id/status', changeDocumentStatus);
+
+/**
+ * @openapi
+ * /api/documents/{id}:
+ *   delete:
+ *     tags: [Documents]
+ *     summary: Delete document
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
 router.delete('/:id', deleteDocument);
 

@@ -1,60 +1,58 @@
 const express = require('express');
 const router = express.Router();
+
 const {
   getAllDocTypes,
   getDocTypeById,
   createDocType,
   updateDocType,
-  deleteDocType
+  deleteDocType,
+  toggleDocTypeApproval
 } = require('../controllers/docTypeController');
+const { requireRoles } = require('../middleware/authorization');
 
 /**
- * @swagger
- * tags:
- *   name: Document Types
- *   description: Document type management endpoints
- */
-
-/**
- * @swagger
+ * @openapi
  * /api/doctypes:
  *   get:
- *     summary: Get all document types
- *     tags: [Document Types]
+ *     tags: [DocumentTypes]
+ *     summary: List document types
  *     responses:
- *       200:
- *         description: List of all document types
+ *       '200':
+ *         description: Success
+ *       '500':
+ *         description: Server Error
  */
 router.get('/', getAllDocTypes);
 
 /**
- * @swagger
+ * @openapi
  * /api/doctypes/{id}:
  *   get:
- *     summary: Get document type by ID
- *     tags: [Document Types]
+ *     tags: [DocumentTypes]
+ *     summary: Get document type
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
  *           type: integer
- *         description: Document type ID
- *         example: 1
  *     responses:
- *       200:
- *         description: Document type details
- *       404:
- *         description: Document type not found
+ *       '200':
+ *         description: Success
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
 router.get('/:id', getDocTypeById);
 
 /**
- * @swagger
+ * @openapi
  * /api/doctypes:
  *   post:
- *     summary: Create a new document type
- *     tags: [Document Types]
+ *     tags: [DocumentTypes]
+ *     summary: Create document type
  *     requestBody:
  *       required: true
  *       content:
@@ -66,34 +64,36 @@ router.get('/:id', getDocTypeById);
  *             properties:
  *               name:
  *                 type: string
- *                 description: Name of the document type
- *                 example: Birth Certificate
  *               description:
  *                 type: string
- *                 description: Description of the document type
- *                 example: Official birth certificate issued by the municipality
+ *               requires_approval:
+ *                 type: boolean
+ *           example:
+ *             name: Residency Proof
+ *             description: Proof of residence
+ *             requires_approval: true
  *     responses:
- *       201:
- *         description: Document type created successfully
- *       400:
- *         description: Bad request - missing required fields
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '500':
+ *         description: Server Error
  */
 router.post('/', createDocType);
 
 /**
- * @swagger
+ * @openapi
  * /api/doctypes/{id}:
  *   put:
- *     summary: Update document type by ID
- *     tags: [Document Types]
+ *     tags: [DocumentTypes]
+ *     summary: Update document type
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
  *           type: integer
- *         description: Document type ID
- *         example: 1
  *     requestBody:
  *       required: true
  *       content:
@@ -103,43 +103,68 @@ router.post('/', createDocType);
  *             properties:
  *               name:
  *                 type: string
- *                 description: Name of the document type
- *                 example: Marriage Certificate
  *               description:
  *                 type: string
- *                 description: Description of the document type
- *                 example: Official marriage certificate
+ *               requires_approval:
+ *                 type: boolean
+ *           example:
+ *             name: Updated Name
+ *             requires_approval: false
  *     responses:
- *       200:
- *         description: Document type updated successfully
- *       400:
- *         description: Bad request - no fields to update
- *       404:
- *         description: Document type not found
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
 router.put('/:id', updateDocType);
 
 /**
- * @swagger
- * /api/doctypes/{id}:
- *   delete:
- *     summary: Delete document type by ID
- *     tags: [Document Types]
+ * @openapi
+ * /api/doctypes/{id}/toggle-approval:
+ *   patch:
+ *     tags: [DocumentTypes]
+ *     summary: Toggle document type approval requirement
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
  *           type: integer
- *         description: Document type ID
- *         example: 1
  *     responses:
- *       200:
- *         description: Document type deleted successfully
- *       400:
- *         description: Bad request - document type has existing documents
- *       404:
- *         description: Document type not found
+ *       '200':
+ *         description: Success
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
+ */
+router.patch('/:id/toggle-approval', toggleDocTypeApproval);
+
+/**
+ * @openapi
+ * /api/doctypes/{id}:
+ *   delete:
+ *     tags: [DocumentTypes]
+ *     summary: Delete document type
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
 router.delete('/:id', deleteDocType);
 

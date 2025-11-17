@@ -1,60 +1,72 @@
 const express = require('express');
 const router = express.Router();
+
 const {
   getAllUsers,
   getUserById,
   createUser,
   updateUser,
-  deleteUser
+  deactivateUser,
+  reactivateUser,
+  verifyUserEmail
 } = require('../controllers/userController');
+// const { requireAuth, requireRoles } = require('../middleware/authorization');
 
 /**
- * @swagger
- * tags:
- *   name: Users
- *   description: User management endpoints
- */
-
-/**
- * @swagger
+ * @openapi
  * /api/users:
  *   get:
- *     summary: Get all users
  *     tags: [Users]
+ *     summary: List users
+ *     parameters:
+ *       - in: query
+ *         name: role
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: is_active
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
  *     responses:
- *       200:
- *         description: List of all users
+ *       '200':
+ *         description: Success
+ *       '500':
+ *         description: Server Error
  */
 router.get('/', getAllUsers);
 
 /**
- * @swagger
+ * @openapi
  * /api/users/{id}:
  *   get:
- *     summary: Get user by ID
  *     tags: [Users]
+ *     summary: Get user
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
- *         description: User ID
- *         example: 1
+ *           type: string
  *     responses:
- *       200:
- *         description: User details
- *       404:
- *         description: User not found
+ *       '200':
+ *         description: Success
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
 router.get('/:id', getUserById);
 
 /**
- * @swagger
+ * @openapi
  * /api/users:
  *   post:
- *     summary: Create a new user
  *     tags: [Users]
+ *     summary: Create user
  *     requestBody:
  *       required: true
  *       content:
@@ -62,54 +74,57 @@ router.get('/:id', getUserById);
  *           schema:
  *             type: object
  *             required:
- *               - username
+ *               - first_name
+ *               - last_name
  *               - email
  *               - password_hash
- *               - role
  *             properties:
- *               username:
+ *               first_name:
  *                 type: string
- *                 description: Username of the user
- *                 example: ali_jadelaoun
+ *               last_name:
+ *                 type: string
  *               email:
  *                 type: string
- *                 format: email
- *                 description: Email address of the user
- *                 example: ali.jadelaoun@gmail.com
  *               password_hash:
  *                 type: string
- *                 description: Hashed password for the user account
- *                 example: hashed_password1
- *               role:
+ *               phone:
  *                 type: string
- *                 enum: [citizen, admin]
- *                 description: Role of the user in the system
- *                 example: citizen
+ *               roles:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *               is_active:
+ *                 type: boolean
+ *               is_email_verified:
+ *                 type: boolean
+ *           example:
+ *             first_name: Ali
+ *             last_name: Jad
+ *             email: user@example.com
+ *             password_hash: hash
+ *             roles: [1]
  *     responses:
- *       201:
- *         description: User created successfully
- *       400:
- *         description: Bad request - missing required fields
- *       409:
- *         description: Conflict - user already exists
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '500':
+ *         description: Server Error
  */
 router.post('/', createUser);
 
-
 /**
- * @swagger
+ * @openapi
  * /api/users/{id}:
  *   put:
- *     summary: Update user by ID
  *     tags: [Users]
+ *     summary: Update user
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
- *         description: User ID
- *         example: 1
+ *           type: string
  *     requestBody:
  *       required: true
  *       content:
@@ -117,58 +132,110 @@ router.post('/', createUser);
  *           schema:
  *             type: object
  *             properties:
- *               username:
+ *               first_name:
  *                 type: string
- *                 description: Username for the user account
- *                 example: john_updated
+ *               last_name:
+ *                 type: string
  *               email:
  *                 type: string
- *                 format: email
- *                 description: Email address of the user
- *                 example: john.updated@example.com
  *               password_hash:
  *                 type: string
- *                 description: Hashed password for the user account
- *                 example: $2b$10$hashedpassword12345678901234567890
- *               role:
+ *               phone:
  *                 type: string
- *                 enum: [citizen, admin]
- *                 description: Role of the user in the system
- *                 example: citizen
+ *               roles:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *               is_active:
+ *                 type: boolean
+ *               is_email_verified:
+ *                 type: boolean
+ *           example:
+ *             first_name: Maya
+ *             email: updated@example.com
+ *             roles: [2]
  *     responses:
- *       200:
- *         description: User updated successfully
- *       400:
- *         description: Bad request - no fields to update
- *       404:
- *         description: User not found
- *       409:
- *         description: Conflict - email or username already exists
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
 router.put('/:id', updateUser);
 
 /**
- * @swagger
- * /api/users/{id}:
- *   delete:
- *     summary: Delete user by ID
+ * @openapi
+ * /api/users/{id}/deactivate:
+ *   patch:
  *     tags: [Users]
+ *     summary: Deactivate user
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
- *         description: User ID
- *         example: 1
+ *           type: string
  *     responses:
- *       200:
- *         description: User deleted successfully
- *       400:
- *         description: Bad request - user has existing documents
- *       404:
- *         description: User not found
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
  */
-router.delete('/:id', deleteUser);
+router.patch('/:id/deactivate', deactivateUser);
+
+/**
+ * @openapi
+ * /api/users/{id}/reactivate:
+ *   patch:
+ *     tags: [Users]
+ *     summary: Reactivate user
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
+ */
+router.patch('/:id/reactivate', reactivateUser);
+
+/**
+ * @openapi
+ * /api/users/{id}/verify-email:
+ *   patch:
+ *     tags: [Users]
+ *     summary: Verify user email
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Success
+ *       '400':
+ *         description: Bad Request
+ *       '404':
+ *         description: Not Found
+ *       '500':
+ *         description: Server Error
+ */
+router.patch('/:id/verify-email', verifyUserEmail);
 
 module.exports = router;
