@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Monsif e-Municipality - A Digital Platform to Modernize Municipal Services in Lebanon">
-    <meta name="keywords" content="municipality, Lebanon, Monsif, digital services, civic engagement">
-    <meta name="author" content="Monsif Municipality">
+    <meta name="description" content="Monsef e-Municipality - A Digital Platform to Modernize Municipal Services in Lebanon">
+    <meta name="keywords" content="municipality, Lebanon, Monsef, digital services, civic engagement">
+    <meta name="author" content="Monsef Municipality">
     
     <!-- Open Graph Meta Tags -->
-    <meta property="og:title" content="Monsif e-Municipality - Modern Services for Modern Citizens">
+    <meta property="og:title" content="Monsef e-Municipality - Modern Services for Modern Citizens">
     <meta property="og:description" content="A Digital Platform to Modernize Municipal Services in Lebanon">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://monsif.gov.lb">
-    <meta property="og:image" content="https://monsif.gov.lb/assets/og-image.jpg">
+    <meta property="og:url" content="https://monsef.gov.lb">
+    <meta property="og:image" content="https://monsef.gov.lb/assets/og-image.jpg">
     
-    <title>Monsif e-Municipality - Modern Services for Modern Citizens</title>
+    <title>Monsef e-Municipality - Modern Services for Modern Citizens</title>
     
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
@@ -30,24 +30,25 @@
     <header class="header">
         <nav class="navbar container">
             <div class="logo">
-                Monsif e-Municipality
+                <a href="index.html" aria-label="Monsef Municipality home">
+                    <img src="images/Capture.PNG" alt="Monsef Municipality Logo" class="logo-image">
+                    <span>Monsef e-Municipality</span>
+                </a>
             </div>
             
             <ul class="nav-menu">
                 <li><a href="index.html" class="nav-link active">Home</a></li>
-                <li><a href="citizen.html" class="nav-link">Citizen Portal</a></li>
-                <li><a href="admin.html" class="nav-link">Admin Portal</a></li>
-                <li><a href="dashboard.html" class="nav-link">Dashboard</a></li>
-                <li><a href="contact.html" class="nav-link">Contact</a></li>
+                <li><a href="askmonsef.html" class="nav-link">Ask Mounsif</a></li>
+                <li><a href="contact.html" class="nav-link">Contact Us</a></li>
             </ul>
             
             <div class="nav-actions">
+                <a href="login.html" class="btn btn-outline" style="margin-right: 10px;">Login</a>
+                <a href="signup.html" class="btn btn-primary">Sign Up</a>
                 <button class="theme-toggle" id="theme-toggle" title="Toggle Theme">
                     <i class="fas fa-moon"></i>
                 </button>
-                <button class="mobile-menu-toggle" id="mobile-menu-toggle">
-                    ☰
-                </button>
+                <button class="mobile-menu-toggle" id="mobile-menu-toggle">☰</button>
             </div>
         </nav>
     </header>
@@ -57,7 +58,7 @@
         <div class="container">
             <div class="hero-content">
                 <h1 class="hero-title fade-in">
-                    Monsif e-Municipality
+                    Monsef e-Municipality
                 </h1>
                 <p class="hero-subtitle fade-in">
                     Modern Services for Modern Citizens
@@ -93,6 +94,7 @@
                 <div class="card fade-in">
                     <div class="card-icon">
                         <i class="fas fa-target"></i>
+                        <i class="fas fa-puzzle-piece" style="margin-left: 10px; color: var(--accent-blue);"></i> <!-- Symbol for Challenges -->
                     </div>
                     <h3 class="card-title">The Challenge</h3>
                     <p class="card-description">
@@ -108,7 +110,7 @@
                     </div>
                     <h3 class="card-title">Our Solution</h3>
                     <p class="card-description">
-                        Monsif e-Municipality provides a comprehensive digital platform that 
+                        Monsef e-Municipality provides a comprehensive digital platform that 
                         streamlines municipal services, enhances transparency, and improves 
                         citizen engagement through modern technology.
                     </p>
@@ -156,12 +158,12 @@
                     <div class="card-icon">
                         <i class="fas fa-credit-card"></i>
                     </div>
-                    <h3 class="card-title">Online Payments</h3>
+                    <h3 class="card-title">Integrated Payments</h3>
                     <p class="card-description">
-                        Pay municipal fees, taxes, and fines securely online with 
+                        Pay service fees directly when submitting requests with 
                         multiple payment options and instant receipts.
                     </p>
-                    <a href="citizen.html#payments" class="btn btn-outline">Pay Online</a>
+                    <a href="citizen.html#requests" class="btn btn-outline">View Services</a>
                 </div>
                 
                 <div class="card fade-in">
@@ -341,7 +343,7 @@
         <div class="container">
             <div class="footer-content">
                 <div class="footer-section">
-                    <h3>Monsif e-Municipality</h3>
+                    <h3>Monsef e-Municipality</h3>
                     <p>
                         A Digital Platform to Modernize Municipal Services in Lebanon. 
                         We are committed to providing efficient, transparent, and 
@@ -370,7 +372,7 @@
                     <ul class="footer-links">
                         <li><a href="citizen.html#requests">Online Requests</a></li>
                         <li><a href="citizen.html#tracking">Track Applications</a></li>
-                        <li><a href="citizen.html#payments">Online Payments</a></li>
+                        <li><a href="citizen.html#requests">Service Requests</a></li>
                         <li><a href="citizen.html#complaints">Report Issues</a></li>
                     </ul>
                 </div>
@@ -378,16 +380,16 @@
                 <div class="footer-section">
                     <h3>Contact Information</h3>
                     <div class="contact-info">
-                        <p><i class="fas fa-map-marker-alt"></i> Monsif Municipality, Lebanon</p>
+                        <p><i class="fas fa-map-marker-alt"></i> Monsef Municipality, Lebanon</p>
                         <p><i class="fas fa-phone"></i> +961-XX-XXXXXX</p>
-                        <p><i class="fas fa-envelope"></i> info@monsif.gov.lb</p>
+                        <p><i class="fas fa-envelope"></i> info@monsef.gov.lb</p>
                         <p><i class="fas fa-clock"></i> Mon-Fri: 8:00 AM - 4:00 PM</p>
                     </div>
                 </div>
             </div>
             
             <div class="footer-bottom">
-                <p>&copy; 2024 Monsif Municipality. All rights reserved. | 
+                <p>&copy; 2024 Monsef Municipality. All rights reserved. | 
                    <a href="#">Privacy Policy</a> | 
                    <a href="#">Terms of Service</a>
                 </p>
@@ -409,6 +411,7 @@
     </div>
 
     <!-- Scripts -->
+    <script src="js/api.js"></script>
     <script src="js/main.js"></script>
     
     <!-- Additional styles for this page -->

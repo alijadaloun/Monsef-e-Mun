@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Dashboard & Statistics - Monsif e-Municipality">
-    <title>Dashboard & Statistics - Monsif e-Municipality</title>
+    <meta name="description" content="Dashboard & Statistics - Monsef e-Municipality">
+    <title>Dashboard & Statistics - Monsef e-Municipality</title>
     
     <!-- Stylesheets -->
     <link rel="stylesheet" href="css/style.css">
@@ -15,24 +15,25 @@
     <header class="header">
         <nav class="navbar container">
             <div class="logo">
-                <a href="index.html">Monsif e-Municipality</a>
+                <a href="index.html" aria-label="Monsef Municipality home">
+                    <img src="images/Capture.PNG" alt="Monsef Municipality Logo" class="logo-image">
+                    <span>Monsef e-Municipality</span>
+                </a>
             </div>
             
             <ul class="nav-menu">
                 <li><a href="index.html" class="nav-link">Home</a></li>
-                <li><a href="citizen.html" class="nav-link">Citizen Portal</a></li>
-                <li><a href="admin.html" class="nav-link">Admin Portal</a></li>
-                <li><a href="dashboard.html" class="nav-link active">Dashboard</a></li>
-                <li><a href="contact.html" class="nav-link">Contact</a></li>
+                <li><a href="askmonsef.html" class="nav-link">Ask Mounsif</a></li>
+                <li><a href="contact.html" class="nav-link">Contact Us</a></li>
             </ul>
             
             <div class="nav-actions">
+                <a href="login.html" class="btn btn-outline" style="margin-right: 10px;">Login</a>
+                <a href="signup.html" class="btn btn-primary">Sign Up</a>
                 <button class="theme-toggle" id="theme-toggle" title="Toggle Theme">
                     <i class="fas fa-moon"></i>
                 </button>
-                <button class="mobile-menu-toggle" id="mobile-menu-toggle">
-                    ☰
-                </button>
+                <button class="mobile-menu-toggle" id="mobile-menu-toggle">☰</button>
             </div>
         </nav>
     </header>
@@ -446,7 +447,7 @@
         <div class="container">
             <div class="footer-content">
                 <div class="footer-section">
-                    <h3>Monsif e-Municipality</h3>
+                    <h3>Monsef e-Municipality</h3>
                     <p>Data-driven municipal management and citizen services</p>
                 </div>
                 
@@ -464,19 +465,20 @@
                     <h3>Contact Information</h3>
                     <div class="contact-info">
                         <p><i class="fas fa-phone"></i> +961-XX-XXXXXX</p>
-                        <p><i class="fas fa-envelope"></i> info@monsif.gov.lb</p>
+                        <p><i class="fas fa-envelope"></i> info@monsef.gov.lb</p>
                         <p><i class="fas fa-clock"></i> Mon-Fri: 8:00 AM - 4:00 PM</p>
                     </div>
                 </div>
             </div>
             
             <div class="footer-bottom">
-                <p>&copy; 2024 Monsif Municipality. All rights reserved.</p>
+                <p>&copy; 2024 Monsef Municipality. All rights reserved.</p>
             </div>
         </div>
     </footer>
 
     <!-- Scripts -->
+    <script src="js/api.js"></script>
     <script src="js/main.js"></script>
     
     <!-- Page-specific styles -->

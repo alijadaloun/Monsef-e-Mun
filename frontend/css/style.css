@@ -1,4 +1,4 @@
-/* Monsif e-Municipality - Main Stylesheet */
+/* Monsef e-Municipality - Main Stylesheet */
 
 /* ===== CSS RESET & BASE STYLES ===== */
 * {
@@ -9,15 +9,15 @@
 
 :root {
     /* Color Palette */
-    --primary-white: #ffffff;
-    --secondary-grey: #f8f9fa;
-    --accent-grey: #e9ecef;
-    --text-dark: #2c3e50;
-    --text-light: #6c757d;
-    --accent-green: #28a745;
-    --accent-blue: #007bff;
-    --shadow-light: rgba(0, 0, 0, 0.1);
-    --shadow-medium: rgba(0, 0, 0, 0.15);
+    --primary-white: #fefefe;
+    --secondary-grey: #ddf7f7;
+    --accent-grey: #99c7cc;
+    --text-dark: #1f2e33;
+    --text-light: #4c6166;
+    --accent-green: #c3b498;
+    --accent-blue: #2f98a5;
+    --shadow-light: rgba(47, 152, 165, 0.12);
+    --shadow-medium: rgba(31, 46, 51, 0.18);
     
     /* Typography */
     --font-primary: 'Poppins', 'Inter', 'Open Sans', sans-serif;
@@ -149,28 +149,50 @@ a:hover {
     gap: var(--spacing-sm);
 }
 
-.logo::before {
-    content: "🏛️";
-    font-size: var(--font-size-2xl);
+.logo a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    color: inherit;
+    text-decoration: none;
+}
+
+.logo-image {
+    height: 48px;
+    width: auto;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 2px 8px var(--shadow-light);
 }
 
 .nav-menu {
     display: flex;
     list-style: none;
     gap: var(--spacing-xl);
+    align-items: center;
 }
 
 .nav-link {
-    font-weight: 500;
+    font-weight: 600;
     color: var(--text-dark);
-    padding: var(--spacing-sm) var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-lg);
     border-radius: var(--radius-md);
-    transition: all var(--transition-fast);
+    font-size: var(--font-size-lg);
+    position: relative;
+    background: transparent;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+}
+
+.nav-link.active {
+    color: var(--accent-blue);
+    background: transparent;
+    border-bottom: 3px solid var(--accent-blue);
 }
 
 .nav-link:hover {
-    background: var(--secondary-grey);
-    color: var(--accent-blue);
+    background: var(--accent-blue);
+    color: var(--primary-white);
+    border-bottom: 3px solid var(--accent-blue);
 }
 
 .mobile-menu-toggle {
@@ -179,6 +201,39 @@ a:hover {
     border: none;
     font-size: var(--font-size-xl);
     cursor: pointer;
+    color: var(--text-dark);
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-left: auto;
+}
+
+.btn.btn-outline.btn-sm {
+    border-width: 1.5px;
+    background: transparent;
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+
+.btn.btn-outline.btn-sm:hover {
+    background: var(--accent-blue);
+    color: var(--primary-white);
+}
+
+.btn.btn-primary.btn-sm {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: var(--font-size-sm);
+    border-radius: var(--radius-md);
+    background: var(--accent-blue);
+    color: #fff;
+    border: none;
+}
+
+.btn.btn-primary.btn-sm:hover {
+    background: var(--accent-green);
     color: var(--text-dark);
 }
 
@@ -285,6 +340,12 @@ a:hover {
 .btn-outline:hover {
     background: var(--accent-blue);
     color: var(--primary-white);
+}
+
+.btn-sm {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius-md);
 }
 
 /* ===== CARDS ===== */
@@ -518,6 +579,10 @@ a:hover {
     .container {
         padding: 0 var(--spacing-md);
     }
+
+    .logo-image {
+        height: 40px;
+    }
     
     .nav-menu {
         position: fixed;
@@ -578,6 +643,10 @@ a:hover {
     .stats-grid {
         grid-template-columns: 1fr;
     }
+
+    .logo-image {
+        height: 32px;
+    }
     
     .hero-title {
         font-size: var(--font-size-2xl);
@@ -591,11 +660,11 @@ a:hover {
 
 /* ===== DARK MODE TOGGLE ===== */
 .dark-mode {
-    --primary-white: #1a1a1a;
-    --secondary-grey: #2d2d2d;
-    --accent-grey: #404040;
-    --text-dark: #ffffff;
-    --text-light: #b0b0b0;
+    --primary-white: #0f1a1c;
+    --secondary-grey: #152426;
+    --accent-grey: #1f3c42;
+    --text-dark: #fefefe;
+    --text-light: #99c7cc;
 }
 
 .theme-toggle {

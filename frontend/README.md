@@ -1,10 +1,10 @@
-# Monsif e-Municipality
+# Monsef e-Municipality
 
-A complete responsive website for the municipality of Monsif, Lebanon, built with pure HTML, CSS, and JavaScript.
+A complete responsive website for the municipality of Monsef, Lebanon, built with pure HTML, CSS, and JavaScript.
 
 ## 🏛️ Project Overview
 
-**Monsif e-Municipality** is a digital platform designed to modernize municipal services in Lebanon. The website provides comprehensive digital services for citizens while offering administrative tools for municipal staff.
+**Monsef e-Municipality** is a digital platform designed to modernize municipal services in Lebanon. The website provides comprehensive digital services for citizens while offering administrative tools for municipal staff.
 
 ### Tagline
 *A Digital Platform to Modernize Municipal Services in Lebanon*
@@ -205,14 +205,14 @@ The application includes comprehensive mock data for demonstration:
 ## 📞 Support
 
 For technical support or questions:
-- Email: info@monsif.gov.lb
+- Email: info@monsef.gov.lb
 - Phone: +961-XX-XXXXXX
 - Office Hours: Mon-Fri 8:00 AM - 4:00 PM
 
 ## 📄 License
 
-© 2024 Monsif Municipality. All rights reserved.
+© 2024 Monsef Municipality. All rights reserved.
 
 ---
 
-**Built with ❤️ for the citizens of Monsif, Lebanon**
+**Built with ❤️ for the citizens of Monsef, Lebanon**

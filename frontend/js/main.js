@@ -1,76 +1,26 @@
-/* Monsif e-Municipality - Main JavaScript */
+/* Monsef e-Municipality - Main JavaScript */
 
 // ===== GLOBAL VARIABLES =====
 let currentUser = null;
-let authToken = null;
-const API_BASE_URL = 'http://localhost:3000/api';
-
-// API Helper Functions
-const api = {
-    async request(endpoint, options = {}) {
-        const url = `${API_BASE_URL}${endpoint}`;
-        const config = {
-            headers: {
-                'Content-Type': 'application/json',
-                ...(authToken && { 'Authorization': `Bearer ${authToken}` }),
-                ...options.headers
-            },
-            ...options
-        };
-
-        try {
-            const response = await fetch(url, config);
-            const data = await response.json();
-            
-            if (!response.ok) {
-                throw new Error(data.message || 'API request failed');
-            }
-            
-            return data;
-        } catch (error) {
-            console.error('API Error:', error);
-            throw error;
-        }
-    },
-
-    async uploadFiles(endpoint, files) {
-        const url = `${API_BASE_URL}${endpoint}`;
-        const formData = new FormData();
-        
-        files.forEach(file => {
-            formData.append('files', file);
-        });
-
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    ...(authToken && { 'Authorization': `Bearer ${authToken}` })
-                },
-                body: formData
-            });
-
-            const data = await response.json();
-            
-            if (!response.ok) {
-                throw new Error(data.message || 'File upload failed');
-            }
-            
-            return data;
-        } catch (error) {
-            console.error('Upload Error:', error);
-            throw error;
-        }
-    }
+let mockData = {
+    requests: [],
+    complaints: [],
+    polls: [],
+    news: [],
+    users: [] // Citizen accounts
 };
 
 // ===== INITIALIZATION =====
 document.addEventListener('DOMContentLoaded', function() {
+    // Initialize currentUser from API if token exists (wait for api.js to load)
+    if (typeof api !== 'undefined' && api.isAuthenticated && api.isAuthenticated()) {
+    currentUser = api.getUser();
+}
+
     initializeApp();
-    checkAuthStatus();
+    loadMockData();
     setupEventListeners();
     initializeAnimations();
-    initializePage();
 });
 
 // ===== APP INITIALIZATION =====
@@ -94,66 +44,195 @@ function initializeApp() {
     // Initialize modals
     initializeModals();
     
-    console.log('Monsif e-Municipality initialized successfully');
+    console.log('Monsef e-Municipality initialized successfully');
 }
 
-// ===== AUTHENTICATION MANAGEMENT =====
-function checkAuthStatus() {
-    const savedUser = localStorage.getItem('currentUser');
-    const savedToken = localStorage.getItem('authToken');
-    
-    if (savedUser && savedToken) {
-        currentUser = JSON.parse(savedUser);
-        authToken = savedToken;
+// ===== MOCK DATA MANAGEMENT =====
+function loadMockData() {
+    // Load from localStorage or create default data
+    const savedData = localStorage.getItem('municipalityData');
+    if (savedData) {
+        mockData = JSON.parse(savedData);
+        // Ensure financials exist (for backward compatibility)
+        if (!mockData.financials) {
+            mockData.financials = {
+                income: 34250,
+                outcome: 21500,
+                budget: 12750
+            };
+            saveMockData();
+        } else {
+            // Recalculate budget if income/outcome changed
+            if (mockData.financials.income && mockData.financials.outcome) {
+                mockData.financials.budget = mockData.financials.income - mockData.financials.outcome;
+            }
+        }
         
-        // Verify token is still valid
-        api.request('/auth/me')
-            .then(data => {
-                currentUser = data.data.user;
-                localStorage.setItem('currentUser', JSON.stringify(currentUser));
-            })
-            .catch(() => {
-                // Token expired or invalid
-                logout();
+        // Ensure requests have all required fields with default values
+        if (mockData.requests && mockData.requests.length > 0) {
+            mockData.requests.forEach(req => {
+                if (!req.email) req.email = req.citizen ? req.citizen.toLowerCase().replace(' ', '.') + '@example.com' : 'N/A';
+                if (!req.phone) req.phone = '+961-3-XXXXXX';
+                if (!req.amount) req.amount = 0;
+                if (!req.paymentStatus) req.paymentStatus = 'Pending';
             });
+        }
+    } else {
+        createDefaultMockData();
+        saveMockData();
     }
 }
 
-function login(email, password) {
-    return api.request('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password })
-    }).then(data => {
-        currentUser = data.data.user;
-        authToken = data.data.token;
-        
-        localStorage.setItem('currentUser', JSON.stringify(currentUser));
-        localStorage.setItem('authToken', authToken);
-        
-        return data;
-    });
+function createDefaultMockData() {
+    mockData = {
+        requests: [
+            { id: 'REQ001', type: 'Building Permit', status: 'Pending', date: '2024-02-01', citizen: 'Ahmad Khoury', email: 'ahmad.khoury@example.com', phone: '+961-3-123456', amount: 500, paymentStatus: 'Paid' },
+            { id: 'REQ002', type: 'Business License', status: 'Pending', date: '2024-02-02', citizen: 'Fatima Mansour', email: 'fatima.mansour@example.com', phone: '+961-3-234567', amount: 300, paymentStatus: 'Paid' },
+            { id: 'REQ003', type: 'Marriage Certificate', status: 'Completed', date: '2024-01-25', citizen: 'Omar Saad', email: 'omar.saad@example.com', phone: '+961-3-345678', amount: 150, paymentStatus: 'Paid' },
+            { id: 'REQ004', type: 'Birth Certificate', status: 'Completed', date: '2024-01-20', citizen: 'Layla Fadel', email: 'layla.fadel@example.com', phone: '+961-3-456789', amount: 100, paymentStatus: 'Paid' },
+            { id: 'REQ005', type: 'Property Registration', status: 'Approved', date: '2024-01-28', citizen: 'Ahmad Khoury', email: 'ahmad.khoury@example.com', phone: '+961-3-123456', amount: 750, paymentStatus: 'Pending' },
+            { id: 'REQ006', type: 'Municipal Services', status: 'Pending', date: '2024-02-03', citizen: 'Fatima Mansour', email: 'fatima.mansour@example.com', phone: '+961-3-234567', amount: 200, paymentStatus: 'Paid' },
+            { id: 'REQ007', type: 'Building Permit', status: 'Rejected', date: '2024-01-15', citizen: 'Hassan Younes', email: 'hassan.younes@example.com', phone: '+961-3-567890', amount: 500, paymentStatus: 'Refunded' },
+            { id: 'REQ008', type: 'Business License', status: 'Completed', date: '2024-01-18', citizen: 'Maya Khoury', email: 'maya.khoury@example.com', phone: '+961-3-678901', amount: 300, paymentStatus: 'Paid' },
+            { id: 'REQ009', type: 'Marriage Certificate', status: 'Pending', date: '2024-02-04', citizen: 'Karim Fadel', email: 'karim.fadel@example.com', phone: '+961-3-789012', amount: 150, paymentStatus: 'Pending' },
+            { id: 'REQ010', type: 'Property Registration', status: 'Approved', date: '2024-01-30', citizen: 'Nour Mansour', email: 'nour.mansour@example.com', phone: '+961-3-890123', amount: 750, paymentStatus: 'Paid' }
+        ],
+        complaints: [
+            { id: 'COMP001', type: 'Road Maintenance', status: 'In Progress', date: '2024-01-18', citizen: 'Layla Fadel', description: 'Potholes on Main Street' },
+            { id: 'COMP002', type: 'Water Supply', status: 'Resolved', date: '2024-01-12', citizen: 'Hassan Younes', description: 'Water pressure issues' }
+        ],
+        polls: [
+            { id: 'POLL001', question: 'Should we build a new community center?', options: ['Yes', 'No'], votes: [45, 23], totalVotes: 68, active: true },
+            { id: 'POLL002', question: 'What time should the municipal office close?', options: ['4 PM', '5 PM', '6 PM'], votes: [12, 35, 18], totalVotes: 65, active: false }
+        ],
+        news: [
+            { id: 'NEWS001', title: 'New Road Construction Project', content: 'Starting next month, we will begin construction on the new bypass road...', date: '2024-01-22', author: 'Mayor Office' },
+            { id: 'NEWS002', title: 'Community Cleanup Day', content: 'Join us this Saturday for our monthly community cleanup initiative...', date: '2024-01-20', author: 'Environmental Committee' }
+        ],
+        users: [
+            { 
+                id: 'USR001', 
+                username: 'ahmad_khoury', 
+                password: 'password123',
+                fullName: 'Ahmad Khoury',
+                email: 'ahmad.khoury@example.com',
+                phone: '+961-3-123456',
+                nationalId: '1985123456',
+                address: '123 Main Street, Beirut, Lebanon',
+                status: 'approved',
+                createdAt: '2024-01-15',
+                approvedAt: '2024-01-16',
+                approvedBy: 'admin'
+            },
+            { 
+                id: 'USR002', 
+                username: 'fatima_mansour', 
+                password: 'password123',
+                fullName: 'Fatima Mansour',
+                email: 'fatima.mansour@example.com',
+                phone: '+961-3-234567',
+                nationalId: '1990234567',
+                address: '45 Olive Avenue, Tripoli, Lebanon',
+                status: 'approved',
+                createdAt: '2024-01-20',
+                approvedAt: '2024-01-21',
+                approvedBy: 'admin'
+            },
+            { 
+                id: 'USR003', 
+                username: 'omar_saad', 
+                password: 'password123',
+                fullName: 'Omar Saad',
+                email: 'omar.saad@example.com',
+                phone: '+961-3-345678',
+                nationalId: '1987345678',
+                address: '78 Cedar Road, Sidon, Lebanon',
+                status: 'pending',
+                createdAt: '2024-02-01',
+                approvedAt: null,
+                approvedBy: null
+            },
+            { 
+                id: 'USR004', 
+                username: 'layla_fadel', 
+                password: 'password123',
+                fullName: 'Layla Fadel',
+                email: 'layla.fadel@example.com',
+                phone: '+961-3-456789',
+                nationalId: '1991456789',
+                address: '92 Pine Street, Tyre, Lebanon',
+                status: 'approved',
+                createdAt: '2024-01-18',
+                approvedAt: '2024-01-19',
+                approvedBy: 'admin'
+            },
+            { 
+                id: 'USR005', 
+                username: 'hassan_younes', 
+                password: 'password123',
+                fullName: 'Hassan Younes',
+                email: 'hassan.younes@example.com',
+                phone: '+961-3-567890',
+                nationalId: '1988567890',
+                address: '156 Oak Boulevard, Byblos, Lebanon',
+                status: 'approved',
+                createdAt: '2024-01-12',
+                approvedAt: '2024-01-13',
+                approvedBy: 'admin'
+            },
+            { 
+                id: 'USR006', 
+                username: 'maya_khoury', 
+                password: 'password123',
+                fullName: 'Maya Khoury',
+                email: 'maya.khoury@example.com',
+                phone: '+961-3-678901',
+                nationalId: '1992678901',
+                address: '234 Elm Street, Zahle, Lebanon',
+                status: 'approved',
+                createdAt: '2024-01-22',
+                approvedAt: '2024-01-23',
+                approvedBy: 'admin'
+            },
+            { 
+                id: 'USR007', 
+                username: 'karim_fadel', 
+                password: 'password123',
+                fullName: 'Karim Fadel',
+                email: 'karim.fadel@example.com',
+                phone: '+961-3-789012',
+                nationalId: '1989789012',
+                address: '67 Maple Avenue, Jounieh, Lebanon',
+                status: 'pending',
+                createdAt: '2024-02-02',
+                approvedAt: null,
+                approvedBy: null
+            },
+            { 
+                id: 'USR008', 
+                username: 'nour_mansour', 
+                password: 'password123',
+                fullName: 'Nour Mansour',
+                email: 'nour.mansour@example.com',
+                phone: '+961-3-890123',
+                nationalId: '1990890123',
+                address: '189 Cedar Lane, Baalbek, Lebanon',
+                status: 'approved',
+                createdAt: '2024-01-25',
+                approvedAt: '2024-01-26',
+                approvedBy: 'admin'
+            }
+        ],
+        financials: {
+            income: 34250, // Total income in dollars (from all paid requests)
+            outcome: 21500, // Total outcome in dollars (expenses)
+            budget: 12750 // Budget left (income - outcome)
+        }
+    };
 }
 
-function register(userData) {
-    return api.request('/auth/register', {
-        method: 'POST',
-        body: JSON.stringify(userData)
-    }).then(data => {
-        currentUser = data.data.user;
-        authToken = data.data.token;
-        
-        localStorage.setItem('currentUser', JSON.stringify(currentUser));
-        localStorage.setItem('authToken', authToken);
-        
-        return data;
-    });
-}
-
-function logout() {
-    currentUser = null;
-    authToken = null;
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('authToken');
+function saveMockData() {
+    localStorage.setItem('municipalityData', JSON.stringify(mockData));
 }
 
 // ===== MOBILE MENU =====
@@ -314,20 +393,16 @@ function clearFieldError(field) {
 // ===== FORM SUBMISSION HANDLING =====
 async function handleFormSubmission(form) {
     const formData = new FormData(form);
-    const formType = form.dataset.formType || form.id || 'general';
+    const formType = form.dataset.formType || 'general';
     
-    showLoading(form);
+    if (formType !== 'citizen-login' && formType !== 'signup' && formType !== 'admin-login') {
+        showLoading(form);
+    }
     
     try {
         switch (formType) {
             case 'request':
                 await handleRequestSubmission(formData);
-                break;
-            case 'citizen-login-form':
-                await handleCitizenLogin(formData);
-                break;
-            case 'citizen-register-form':
-                await handleCitizenRegister(formData);
                 break;
             case 'complaint':
                 handleComplaintSubmission(formData);
@@ -336,7 +411,13 @@ async function handleFormSubmission(form) {
                 handleContactSubmission(formData);
                 break;
             case 'admin-login':
-                await handleAdminLogin(formData);
+                handleAdminLogin(formData);
+                break;
+            case 'citizen-login':
+                await handleCitizenLogin(formData);
+                break;
+            case 'signup':
+                await handleSignup(formData);
                 break;
             case 'news':
                 handleNewsSubmission(formData);
@@ -348,111 +429,33 @@ async function handleFormSubmission(form) {
                 showSuccessMessage('Form submitted successfully!');
         }
         
-        form.reset();
+        if (formType !== 'citizen-login' && formType !== 'signup' && formType !== 'admin-login') {
+            form.reset();
+        }
     } catch (error) {
         console.error('Form submission error:', error);
+        showErrorMessage(error.message || 'An error occurred. Please try again.');
     } finally {
-        hideLoading(form);
-    }
-}
-
-async function handleCitizenLogin(formData) {
-    const email = formData.get('email');
-    const password = formData.get('password');
-    
-    try {
-        const response = await login(email, password);
-        
-        if (response.data.user.role === 'CITIZEN') {
-            showSuccessMessage('Login successful! Welcome to the citizen portal.');
-            
-            // Show citizen services
-            const authSection = document.getElementById('auth');
-            const requestsSection = document.getElementById('requests');
-            
-            if (authSection) authSection.style.display = 'none';
-            if (requestsSection) requestsSection.style.display = 'block';
-            
-            // Update navigation
-            const navItems = document.querySelectorAll('.service-nav-item');
-            navItems.forEach(item => item.style.display = 'block');
-            
-            // Add logout button
-            addLogoutButton();
-        } else {
-            showErrorMessage('Access denied. Citizen account required.');
-            logout();
+        if (formType !== 'citizen-login' && formType !== 'signup' && formType !== 'admin-login') {
+            hideLoading(form);
         }
-    } catch (error) {
-        showErrorMessage(error.message || 'Login failed');
     }
 }
 
-async function handleCitizenRegister(formData) {
-    const userData = {
-        fullName: formData.get('fullName'),
-        email: formData.get('email'),
-        password: formData.get('password'),
-        role: 'CITIZEN'
+function handleRequestSubmission(formData) {
+    const newRequest = {
+        id: 'REQ' + String(mockData.requests.length + 1).padStart(3, '0'),
+        type: formData.get('requestType'),
+        status: 'Pending',
+        date: new Date().toISOString().split('T')[0],
+        citizen: formData.get('citizenName'),
+        description: formData.get('description')
     };
     
-    try {
-        const response = await register(userData);
-        showSuccessMessage('Registration successful! Welcome to the citizen portal.');
-        
-        // Show citizen services
-        const authSection = document.getElementById('auth');
-        const requestsSection = document.getElementById('requests');
-        
-        if (authSection) authSection.style.display = 'none';
-        if (requestsSection) requestsSection.style.display = 'block';
-        
-        // Update navigation
-        const navItems = document.querySelectorAll('.service-nav-item');
-        navItems.forEach(item => item.style.display = 'block');
-        
-        // Add logout button
-        addLogoutButton();
-    } catch (error) {
-        showErrorMessage(error.message || 'Registration failed');
-    }
-}
-
-async function handleRequestSubmission(formData) {
-    try {
-        const requestData = {
-            type: formData.get('requestType'),
-            description: formData.get('description')
-        };
-
-        const response = await api.request('/requests', {
-            method: 'POST',
-            body: JSON.stringify(requestData)
-        });
-
-        const requestId = response.data.request.id;
-        
-        // Handle file uploads if any
-        const files = document.getElementById('documents')?.files;
-        if (files && files.length > 0) {
-            try {
-                await api.uploadFiles(`/requests/${requestId}/files`, Array.from(files));
-                showSuccessMessage(`Request submitted successfully with ${files.length} file(s)! Your request ID is: ${requestId.substring(0, 8)}...`);
-            } catch (uploadError) {
-                showSuccessMessage(`Request submitted successfully! Your request ID is: ${requestId.substring(0, 8)}...`);
-                showErrorMessage(`Note: Files could not be uploaded: ${uploadError.message}`);
-            }
-        } else {
-            showSuccessMessage(`Request submitted successfully! Your request ID is: ${requestId.substring(0, 8)}...`);
-        }
-        
-        // Refresh requests if on admin page
-        if (window.location.pathname.includes('admin.html')) {
-            loadAdminDashboard();
-        }
-    } catch (error) {
-        showErrorMessage(error.message || 'Failed to submit request');
-    }
+    mockData.requests.push(newRequest);
+    saveMockData();
+    
+        showSuccessMessage(`Request submitted successfully! Your request ID is: ${newRequest.id}`);
 }
 
 function handleComplaintSubmission(formData) {
@@ -476,32 +479,121 @@ function handleContactSubmission(formData) {
     showSuccessMessage('Thank you for your message! We will get back to you within 24 hours.');
 }
 
-async function handleAdminLogin(formData) {
-    const email = formData.get('username'); // Using email as username
+function handleAdminLogin(formData) {
+    const username = formData.get('username');
     const password = formData.get('password');
     const rememberMe = formData.get('rememberMe') === 'on';
     
-    try {
-        const response = await login(email, password);
+    // Mock authentication
+    if (username === 'admin' && password === 'admin123') {
+        currentUser = { username, role: 'admin' };
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        localStorage.setItem('rememberMe', rememberMe.toString());
         
-        if (response.data.user.role === 'ADMIN' || response.data.user.role === 'EMPLOYEE') {
-            localStorage.setItem('rememberMe', rememberMe.toString());
-            
-            showSuccessMessage('Login successful! Redirecting to admin dashboard...');
-            
-            setTimeout(() => {
-                // Show admin dashboard
-                if (typeof showAdminDashboard === 'function') {
-                    showAdminDashboard();
-                }
-                loadAdminDashboard();
-            }, 1500);
-        } else {
-            showErrorMessage('Access denied. Admin privileges required.');
-            logout();
+        showSuccessMessage('Login successful! Redirecting to admin dashboard...');
+        
+        setTimeout(() => {
+            showAdminDashboard();
+            loadAdminDashboard();
+        }, 1500);
+    } else {
+        showErrorMessage('Invalid username or password');
+    }
+}
+
+async function handleCitizenLogin(formData) {
+    if (typeof api === 'undefined' || !api.auth) {
+        showErrorMessage('API not loaded. Please refresh the page.');
+        return;
+    }
+    
+    const email = (formData.get('email') || formData.get('username') || '').trim();
+    const password = formData.get('password') || '';
+    const rememberMe = formData.get('rememberMe') === 'on';
+    
+    if (!email || !password) {
+        showErrorMessage('Email and password are required');
+        return;
+    }
+    
+    try {
+        const response = await api.auth.login(email, password);
+        
+        if (!response || !response.user) {
+            throw new Error('Invalid response from server');
         }
+        
+        currentUser = response.user;
+        
+        if (!currentUser.is_active) {
+            api.auth.logout();
+            showErrorMessage('Account is deactivated');
+            return;
+        }
+        
+        const userRoles = Array.isArray(currentUser.roles) ? currentUser.roles : [];
+        const isAdmin = userRoles.includes('admin');
+        
+        localStorage.setItem('rememberMe', rememberMe.toString());
+        showSuccessMessage('Login successful! Redirecting...');
+        
+        setTimeout(() => {
+            window.location.href = isAdmin ? 'admin.html' : 'citizen.html';
+        }, 1000);
     } catch (error) {
-        showErrorMessage(error.message || 'Login failed');
+        console.error('Login error:', error);
+        showErrorMessage(error.message || 'Invalid email or password');
+    }
+}
+
+async function handleSignup(formData) {
+    if (typeof api === 'undefined' || !api.auth) {
+        showErrorMessage('API not loaded. Please refresh the page.');
+        return;
+    }
+    
+    const password = formData.get('password');
+    const confirmPassword = formData.get('confirmPassword');
+    const fullName = formData.get('fullName') || '';
+    const nameParts = fullName.trim().split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
+    const email = (formData.get('email') || '').trim();
+    const phone = (formData.get('phone') || '').trim();
+    
+    if (password !== confirmPassword) {
+        showErrorMessage('Passwords do not match');
+        return;
+    }
+    
+    if (!firstName || !lastName || !email || !password) {
+        showErrorMessage('Please fill in all required fields');
+        return;
+    }
+    
+    try {
+        const userData = {
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            email: email,
+            password: password,
+            phone: phone || null
+        };
+        
+        const response = await api.auth.register(userData);
+        currentUser = response.user;
+        
+        const userRoles = Array.isArray(currentUser.roles) ? currentUser.roles : [];
+        const isAdmin = userRoles.includes('admin');
+        
+        showSuccessMessage('Account created successfully! Redirecting...');
+        
+        setTimeout(() => {
+            window.location.href = isAdmin ? 'admin.html' : 'citizen.html';
+        }, 1000);
+    } catch (error) {
+        console.error('Registration error:', error);
+        showErrorMessage(error.message || 'Registration failed. Please try again.');
     }
 }
 
@@ -537,27 +629,27 @@ function handlePollSubmission(formData) {
 }
 
 // ===== REQUEST TRACKING =====
-async function trackRequest() {
+function trackRequest() {
     const requestId = document.getElementById('requestId')?.value;
     if (!requestId) {
         showErrorMessage('Please enter a request ID');
         return;
     }
     
-    try {
-        const response = await api.request(`/requests/${requestId}`);
-        showRequestStatus(response.data.request);
-    } catch (error) {
-        showErrorMessage(error.message || 'Request not found. Please check your request ID.');
+    const request = mockData.requests.find(req => req.id === requestId);
+        if (request) {
+            showRequestStatus(request);
+        } else {
+            showErrorMessage('Request not found. Please check your request ID.');
     }
 }
 
 function showRequestStatus(request) {
     const statusColors = {
-        'PENDING': '#ffc107',
-        'APPROVED': '#28a745',
-        'COMPLETED': '#007bff',
-        'REJECTED': '#dc3545'
+        'Pending': '#ffc107',
+        'Approved': '#28a745',
+        'Completed': '#007bff',
+        'Rejected': '#dc3545'
     };
     
     const statusHtml = `
@@ -567,9 +659,8 @@ function showRequestStatus(request) {
                 <p><strong>Request ID:</strong> ${request.id}</p>
                 <p><strong>Type:</strong> ${request.type}</p>
                 <p><strong>Status:</strong> <span style="color: ${statusColors[request.status]}">${request.status}</span></p>
-                <p><strong>Date Submitted:</strong> ${new Date(request.createdAt).toLocaleDateString()}</p>
-                <p><strong>Citizen:</strong> ${request.user.fullName}</p>
-                <p><strong>Description:</strong> ${request.description}</p>
+                <p><strong>Date Submitted:</strong> ${request.date}</p>
+                <p><strong>Citizen:</strong> ${request.citizen}</p>
             </div>
         </div>
     `;
@@ -680,7 +771,7 @@ function getChatbotResponse(message) {
         'payment': 'Online payments are available for various municipal services. You can pay using the payment section.',
         'complaint': 'You can submit a complaint using the complaint form. Please provide as much detail as possible.',
         'hours': 'Our office hours are Monday to Friday, 8:00 AM to 4:00 PM.',
-        'contact': 'You can contact us at info@monsif.gov.lb or call +961-XX-XXXXXX.',
+        'contact': 'You can contact us at info@monsef.gov.lb or call +961-XX-XXXXXX.',
         'help': 'I can help you with information about requests, payments, complaints, and general municipal services.'
     };
     
@@ -726,6 +817,14 @@ function showModal(title, content) {
 }
 
 function closeModal() {
+    // Close any active modal(s)
+    const activeModals = document.querySelectorAll('.modal.active');
+    if (activeModals.length > 0) {
+        activeModals.forEach(m => m.classList.remove('active'));
+        document.body.style.overflow = 'auto';
+        return;
+    }
+    // Fallback to legacy single modal by id
     const modal = document.getElementById('modal');
     if (modal) {
         modal.classList.remove('active');
@@ -814,7 +913,7 @@ function toggleTheme() {
 }
 
 // ===== ADMIN DASHBOARD FUNCTIONS =====
-async function loadAdminDashboard() {
+function loadAdminDashboard() {
     if (!currentUser) {
         currentUser = JSON.parse(localStorage.getItem('currentUser'));
     }
@@ -824,84 +923,268 @@ async function loadAdminDashboard() {
         return;
     }
     
-    try {
-        await Promise.all([
-            loadRequestsTable(),
-            loadRequestStats()
-        ]);
-    } catch (error) {
-        console.error('Error loading admin dashboard:', error);
-        showErrorMessage('Failed to load dashboard data');
-    }
+    loadRequestsTable();
+    loadComplaintsTable();
+    loadPollsTable();
+    loadNewsTable();
+    loadUsersTable();
 }
 
-async function loadRequestsTable() {
+function loadRequestsTable() {
     const tbody = document.getElementById('requests-table-body');
     if (!tbody) return;
     
-    try {
-        const response = await api.request('/requests?limit=50');
-        const requests = response.data.requests;
+    let requests = mockData.requests || [];
+    
+    // Apply filter if set
+        if (typeof currentRequestFilter !== 'undefined' && currentRequestFilter !== 'all') {
+        const filterStatus = currentRequestFilter.charAt(0).toUpperCase() + currentRequestFilter.slice(1);
+        requests = requests.filter(r => r.status === filterStatus);
+    }
         
-        tbody.innerHTML = requests.map(request => `
-            <tr>
-                <td>${request.id.substring(0, 8)}...</td>
+        if (requests.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 2rem;">No requests found</td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = requests.map(request => {
+            const statusColors = {
+            'Pending': '#ffc107',
+            'Completed': '#28a745',
+            'Rejected': '#dc3545',
+            'Approved': '#17a2b8'
+        };
+        
+        const paymentStatus = request.paymentStatus || 'N/A';
+        const amount = request.amount ? request.amount.toLocaleString() + ' LBP' : 'N/A';
+        const email = request.email || 'N/A';
+        const phone = request.phone || 'N/A';
+            
+            return `
+                <tr>
+                    <td>${request.id}</td>
                 <td>${request.type}</td>
-                <td>${request.user.fullName}</td>
-                <td>${new Date(request.createdAt).toLocaleDateString()}</td>
-                <td><span class="status-badge status-${request.status.toLowerCase()}">${request.status}</span></td>
+                <td>${request.citizen}</td>
+                <td>${email}</td>
+                <td>${phone}</td>
+                <td>${request.date}</td>
+                <td>${amount}</td>
+                <td><span class="status-badge" style="background-color: ${paymentStatus === 'Paid' ? '#28a745' : '#ffc107'}">${paymentStatus}</span></td>
+                    <td><span class="status-badge" style="background-color: ${statusColors[request.status] || '#6c757d'}">${request.status}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <select onchange="updateRequestStatus('${request.id}', this.value)" class="form-select form-select-sm" style="min-width: 120px;">
+                            <option value="Pending" ${request.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="Completed" ${request.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                            <option value="Rejected" ${request.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+                            </select>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+}
+
+function loadComplaintsTable() {
+    const tbody = document.getElementById('complaints-table-body');
+    if (!tbody) return;
+    
+    tbody.innerHTML = mockData.complaints.map(complaint => `
+        <tr>
+            <td>${complaint.id}</td>
+            <td>${complaint.type}</td>
+            <td>${complaint.citizen}</td>
+            <td>${complaint.date}</td>
+            <td><span class="status-badge status-${complaint.status.toLowerCase().replace(' ', '-')}">${complaint.status}</span></td>
+            <td>
+                <button onclick="viewComplaint('${complaint.id}')" class="btn btn-sm btn-secondary">View</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function loadPollsTable() {
+    const tbody = document.getElementById('polls-table-body');
+    if (!tbody) return;
+    
+    tbody.innerHTML = mockData.polls.map(poll => `
+        <tr>
+            <td>${poll.id}</td>
+            <td>${poll.question}</td>
+            <td>${poll.totalVotes}</td>
+            <td><span class="status-badge status-${poll.active ? 'active' : 'inactive'}">${poll.active ? 'Active' : 'Inactive'}</span></td>
+            <td>
+                <button onclick="togglePoll('${poll.id}')" class="btn btn-sm btn-primary">${poll.active ? 'Deactivate' : 'Activate'}</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function loadNewsTable() {
+    const container = document.getElementById('news-list');
+    if (!container) return;
+    
+    container.innerHTML = mockData.news.map(news => `
+        <div class="news-item">
+            <h4>${news.title}</h4>
+            <p>${news.content}</p>
+            <div class="news-meta">
+                <span>By ${news.author}</span>
+                <span>${news.date}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+function loadUsersTable() {
+    const tbody = document.getElementById('users-table-body');
+    if (!tbody) return;
+    
+    let users = mockData.users || [];
+    
+    // Apply filter if set
+        if (typeof currentCitizenFilter !== 'undefined' && currentCitizenFilter !== 'all') {
+        users = users.filter(u => u.status === currentCitizenFilter);
+    }
+        
+        if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 2rem;">No citizens found</td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = users.map(user => {
+            const statusColors = {
+            'pending': '#ffc107',
+            'approved': '#28a745',
+            'rejected': '#dc3545'
+        };
+        
+        const statusLabels = {
+            'pending': 'Pending',
+            'approved': 'Approved',
+            'rejected': 'Rejected'
+        };
+            
+            return `
+                <tr>
+                    <td>${user.id}</td>
+                <td>${user.fullName}</td>
+                <td>${user.username}</td>
+                <td>${user.email}</td>
+                <td>${user.phone}</td>
+                <td>${user.nationalId}</td>
+                <td>${user.address || 'N/A'}</td>
+                <td><span class="status-badge" style="background-color: ${statusColors[user.status]}">${statusLabels[user.status]}</span></td>
+                <td>${user.createdAt}</td>
                 <td>
-                    <button onclick="updateRequestStatus('${request.id}')" class="btn btn-sm btn-primary">Update</button>
-                </td>
-            </tr>
-        `).join('');
-    } catch (error) {
-        console.error('Error loading requests:', error);
-        tbody.innerHTML = '<tr><td colspan="6">Error loading requests</td></tr>';
+                    ${user.status === 'pending' ? `
+                        <button onclick="approveUser('${user.id}')" class="btn btn-sm btn-success" title="Approve">
+                            <i class="fas fa-check"></i> Approve
+                            </button>
+                        <button onclick="rejectUser('${user.id}')" class="btn btn-sm btn-danger" title="Reject">
+                            <i class="fas fa-times"></i> Reject
+                            </button>
+                    ` : ''}
+                        <button onclick="viewUserDetails('${user.id}')" class="btn btn-sm btn-secondary" title="View Details">
+                            <i class="fas fa-eye"></i> View
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+}
+
+function approveUser(userId) {
+    const user = mockData.users.find(u => u.id === userId);
+    if (!user) return;
+    
+    user.status = 'approved';
+    user.approvedAt = new Date().toISOString().split('T')[0];
+    user.approvedBy = currentUser ? currentUser.username : 'admin';
+    
+    saveMockData();
+        loadUsersTable();
+        updateDashboardStats();
+    
+    showSuccessMessage(`User ${user.username} has been approved successfully!`);
+}
+
+function rejectUser(userId) {
+    const user = mockData.users.find(u => u.id === userId);
+    if (!user) return;
+    
+    if (confirm(`Are you sure you want to reject ${user.username}? This action cannot be undone.`)) {
+        user.status = 'rejected';
+        user.approvedAt = new Date().toISOString().split('T')[0];
+        user.approvedBy = currentUser ? currentUser.username : 'admin';
+        
+        saveMockData();
+        loadUsersTable();
+        updateDashboardStats();
+        
+        showSuccessMessage(`User ${user.username} has been rejected.`);
     }
 }
 
-async function loadRequestStats() {
-    try {
-        const response = await api.request('/requests/stats');
-        const stats = response.data;
+function viewUserDetails(userId) {
+    const user = mockData.users.find(u => u.id === userId);
+    if (!user) return;
         
-        // Update stat cards
-        const totalRequestsEl = document.getElementById('total-requests');
-        const totalComplaintsEl = document.getElementById('total-complaints');
-        const totalPollsEl = document.getElementById('total-polls');
-        const totalNewsEl = document.getElementById('total-news');
+        const userHtml = `
+            <div class="user-details">
+                <h4>User Details</h4>
+                <div class="detail-item">
+                    <strong>User ID:</strong> ${user.id}
+                </div>
+                <div class="detail-item">
+                <strong>Full Name:</strong> ${user.fullName}
+                </div>
+                <div class="detail-item">
+                <strong>Username:</strong> ${user.username}
+                </div>
+                <div class="detail-item">
+                <strong>Email:</strong> ${user.email}
+                </div>
+                <div class="detail-item">
+                <strong>Phone:</strong> ${user.phone}
+                </div>
+                <div class="detail-item">
+                <strong>National ID:</strong> ${user.nationalId}
+                </div>
+                <div class="detail-item">
+                <strong>Address:</strong> ${user.address}
+                </div>
+                <div class="detail-item">
+                <strong>Status:</strong> <span style="color: ${user.status === 'approved' ? '#28a745' : user.status === 'pending' ? '#ffc107' : '#dc3545'}">${user.status.charAt(0).toUpperCase() + user.status.slice(1)}</span>
+                </div>
+                <div class="detail-item">
+                <strong>Created At:</strong> ${user.createdAt}
+                </div>
+            ${user.approvedAt ? `
+                <div class="detail-item">
+                    <strong>${user.status === 'approved' ? 'Approved' : 'Rejected'} At:</strong> ${user.approvedAt}
+                </div>
+                <div class="detail-item">
+                    <strong>${user.status === 'approved' ? 'Approved' : 'Rejected'} By:</strong> ${user.approvedBy}
+                </div>
+            ` : ''}
+            </div>
+        `;
         
-        if (totalRequestsEl) totalRequestsEl.textContent = stats.totalRequests;
-        if (totalComplaintsEl) totalComplaintsEl.textContent = stats.statusBreakdown.pending;
-        if (totalPollsEl) totalPollsEl.textContent = '0'; // Not implemented yet
-        if (totalNewsEl) totalNewsEl.textContent = '0'; // Not implemented yet
-    } catch (error) {
-        console.error('Error loading stats:', error);
-    }
+        showModal('User Details', userHtml);
 }
 
-async function updateRequestStatus(requestId) {
-    try {
-        // Get current request to determine next status
-        const currentRequest = await api.request(`/requests/${requestId}`);
-        const currentStatus = currentRequest.data.request.status;
-        
-        const statusOrder = ['PENDING', 'APPROVED', 'COMPLETED', 'REJECTED'];
-        const currentIndex = statusOrder.indexOf(currentStatus);
-        const nextIndex = (currentIndex + 1) % statusOrder.length;
-        const nextStatus = statusOrder[nextIndex];
-        
-        await api.request(`/requests/${requestId}/status`, {
-            method: 'PUT',
-            body: JSON.stringify({ status: nextStatus })
-        });
-        
-        showSuccessMessage(`Request ${requestId.substring(0, 8)}... status updated to ${nextStatus}`);
+function updateRequestStatus(requestId, newStatus) {
+    const request = mockData.requests.find(req => req.id === requestId);
+    if (!request) return;
+    
+    const oldStatus = request.status;
+    request.status = newStatus;
+    saveMockData();
         loadRequestsTable();
-    } catch (error) {
-        showErrorMessage(error.message || 'Failed to update request status');
-    }
+        updateDashboardStats();
+    
+    showSuccessMessage(`Request ${requestId} status updated from ${oldStatus} to ${newStatus}`);
 }
 
 function viewComplaint(complaintId) {
@@ -947,8 +1230,8 @@ function createRequestsChart() {
     const canvas = document.getElementById('requests-chart');
     if (!canvas) return;
     
-    const ctx = canvas.getContext('2d');
-    const data = {
+        const ctx = canvas.getContext('2d');
+        const data = {
         pending: mockData.requests.filter(r => r.status === 'Pending').length,
         approved: mockData.requests.filter(r => r.status === 'Approved').length,
         completed: mockData.requests.filter(r => r.status === 'Completed').length,
@@ -1098,13 +1381,7 @@ function setupEventListeners() {
         trackBtn.addEventListener('click', trackRequest);
     }
     
-    // Payment simulation
-    const paymentBtn = document.getElementById('payment-btn');
-    if (paymentBtn) {
-        paymentBtn.addEventListener('click', function() {
-            showSuccessMessage('Payment processed successfully! (Simulation)');
-        });
-    }
+    // Payment is now integrated into request forms
     
     // File upload preview
     const fileInputs = document.querySelectorAll('input[type="file"]');
@@ -1124,59 +1401,79 @@ function initializePage() {
     
     switch (currentPage) {
         case 'admin.html':
-            loadAdminDashboard();
+            // Admin page manages its own flow (login → dashboard) via inline script
             break;
         case 'dashboard.html':
-            initializeDashboardCharts();
+                initializeDashboardCharts();
             break;
         case 'citizen.html':
-            initializeCitizenPortal();
+            // checkCitizenAuth(); // DISABLED FOR DEV: allow access without login
+            loadPollsForVoting();
+            break;
+        case 'login.html':
+        case 'signup.html':
+            // Allow access to login/signup pages
             break;
     }
 }
 
-function initializeCitizenPortal() {
-    // Check if user is already logged in
-    if (currentUser && currentUser.role === 'CITIZEN') {
-        // Hide auth section, show services
-        const authSection = document.getElementById('auth');
-        const requestsSection = document.getElementById('requests');
-        
-        if (authSection) authSection.style.display = 'none';
-        if (requestsSection) requestsSection.style.display = 'block';
-        
-        // Show all navigation items
-        const navItems = document.querySelectorAll('.service-nav-item');
-        navItems.forEach(item => item.style.display = 'block');
-        
-        // Add logout button
-        addLogoutButton();
+// Check if citizen is authenticated
+function checkCitizenAuth() {
+    if (typeof api !== 'undefined' && api.isAuthenticated && api.isAuthenticated()) {
+        currentUser = api.getUser();
+        updateCitizenNav();
     } else {
-        // Show auth section, hide services
-        const authSection = document.getElementById('auth');
-        const requestsSection = document.getElementById('requests');
-        
-        if (authSection) authSection.style.display = 'block';
-        if (requestsSection) requestsSection.style.display = 'none';
-        
-        // Hide navigation items
-        const navItems = document.querySelectorAll('.service-nav-item');
-        navItems.forEach(item => item.style.display = 'none');
+        showErrorMessage('Please login to access the citizen portal.');
+        setTimeout(() => {
+            window.location.href = 'login.html';
+        }, 2000);
     }
 }
 
-function addLogoutButton() {
-    const navActions = document.querySelector('.nav-actions');
-    if (navActions && !document.getElementById('logout-btn')) {
-        const logoutBtn = document.createElement('button');
-        logoutBtn.id = 'logout-btn';
-        logoutBtn.className = 'btn btn-secondary btn-sm';
-        logoutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Logout';
-        logoutBtn.onclick = () => {
-            logout();
-            window.location.reload();
-        };
-        navActions.appendChild(logoutBtn);
+// Update navigation based on login status
+function updateCitizenNav() {
+    const loginLink = document.getElementById('login-nav-link');
+    const signupLink = document.getElementById('signup-nav-link');
+    const userMenu = document.getElementById('user-menu');
+    const userNameDisplay = document.getElementById('user-name-display');
+    
+    if (currentUser) {
+        const userRoles = Array.isArray(currentUser.roles) ? currentUser.roles : [];
+        const isCitizen = userRoles.includes('citizen') || !userRoles.includes('admin');
+        
+        if (isCitizen) {
+        if (loginLink) loginLink.style.display = 'none';
+        if (signupLink) signupLink.style.display = 'none';
+        if (userMenu) {
+            userMenu.style.display = 'flex';
+            userMenu.style.alignItems = 'center';
+        }
+            if (userNameDisplay) {
+                const fullName = currentUser.first_name && currentUser.last_name 
+                    ? `${currentUser.first_name} ${currentUser.last_name}`
+                    : currentUser.email;
+                userNameDisplay.textContent = fullName;
+            }
+        }
+    } else {
+        if (loginLink) loginLink.style.display = '';
+        if (signupLink) signupLink.style.display = '';
+        if (userMenu) userMenu.style.display = 'none';
+    }
+}
+
+// Logout function for citizens
+function logoutCitizen() {
+    if (confirm('Are you sure you want to logout?')) {
+        if (typeof api !== 'undefined' && api.auth) {
+        api.auth.logout();
+        }
+        localStorage.removeItem('rememberMe');
+        currentUser = null;
+        showSuccessMessage('Logged out successfully');
+        setTimeout(() => {
+            window.location.href = 'login.html';
+        }, 1000);
     }
 }
 
@@ -1646,6 +1943,239 @@ function initializeAppEnhanced() {
     initializeSearch();
     initializeKeyboardNavigation();
     initializeAccessibility();
+}
+
+// ===== REQUEST FORM MODAL FUNCTIONS =====
+function openRequestForm(formType) {
+    const formModal = document.getElementById(`${formType}-form`);
+    if (formModal) {
+        formModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        // Scroll to top of modal
+        formModal.scrollTop = 0;
+    }
+}
+
+function closeRequestForm(formType) {
+    const formModal = document.getElementById(`${formType}-form`);
+    if (formModal) {
+        formModal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+        
+        // Reset form
+        const form = formModal.querySelector('form');
+        if (form) {
+            form.reset();
+            // Reset payment fields visibility
+            togglePaymentFields(formType);
+        }
+    }
+}
+
+// Toggle online payment fields based on payment type selection
+function togglePaymentFields(formType) {
+    const formModal = document.getElementById(`${formType}-form`);
+    if (!formModal) return;
+    
+    const form = formModal.querySelector('form');
+    if (!form) return;
+    
+    const paymentTypeSelect = form.querySelector('select[name="paymentType"]');
+    const onlineFields = document.getElementById(`${formType}-online-fields`);
+    const paymentMethodSelect = document.getElementById(`${formType}-paymentMethod`);
+    
+    if (!paymentTypeSelect || !onlineFields || !paymentMethodSelect) return;
+    
+    const paymentType = paymentTypeSelect.value;
+    
+    if (paymentType === 'online') {
+        // Show online payment fields
+        onlineFields.style.display = 'block';
+        // Make payment method required
+        paymentMethodSelect.setAttribute('required', 'required');
+    } else {
+        // Hide online payment fields
+        onlineFields.style.display = 'none';
+        // Remove required attribute from payment method
+        paymentMethodSelect.removeAttribute('required');
+        // Clear payment method value
+        paymentMethodSelect.value = '';
+    }
+}
+
+// Close form modal when clicking outside
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('request-form-modal')) {
+        const formModal = e.target;
+        formModal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+        
+        // Reset form
+        const form = formModal.querySelector('form');
+        if (form) {
+            form.reset();
+        }
+    }
+});
+
+// Close form modal with escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        const activeForm = document.querySelector('.request-form-modal.active');
+        if (activeForm) {
+            activeForm.classList.remove('active');
+            document.body.style.overflow = 'auto';
+            
+            // Reset form
+            const form = activeForm.querySelector('form');
+            if (form) {
+                form.reset();
+            }
+        }
+    }
+});
+
+// Handle request form submissions
+document.addEventListener('submit', function(e) {
+    const form = e.target;
+    if (form.classList.contains('request-form')) {
+        e.preventDefault();
+        
+        const requestType = form.dataset.requestType;
+        const formData = new FormData(form);
+        
+        // Get payment type
+        const paymentType = formData.get('paymentType');
+        if (!paymentType) {
+            showErrorMessage('Please select a payment type / يرجى اختيار نوع الدفع');
+            return;
+        }
+        
+        // Show loading
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+        
+        // Simulate API call
+        setTimeout(() => {
+            const amount = getRequestPrice(requestType);
+            const paymentMethod = formData.get('paymentMethod');
+            
+            // Validate online payment
+            if (paymentType === 'online' && !paymentMethod) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+                showErrorMessage('Please select a payment method for online payment / يرجى اختيار طريقة الدفع للدفع عبر الإنترنت');
+                return;
+            }
+            
+            // Simulate payment processing for online payments
+            if (paymentType === 'online') {
+                setTimeout(() => {
+                    // Create request object
+                    const newRequest = {
+                        id: 'REQ' + String(mockData.requests.length + 1).padStart(3, '0'),
+                        type: getRequestTypeName(requestType),
+                        status: 'Pending',
+                        date: new Date().toISOString().split('T')[0],
+                        citizen: formData.get('fullName'),
+                        email: formData.get('email'),
+                        phone: formData.get('phone'),
+                        amount: amount,
+                        paymentType: paymentType,
+                        paymentMethod: paymentMethod,
+                        paymentStatus: 'Paid'
+                    };
+                    
+                    mockData.requests.push(newRequest);
+                    saveMockData();
+            
+            // Reset button
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+            
+            // Close modal
+            const formModal = form.closest('.request-form-modal');
+            if (formModal) {
+                formModal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+            
+            // Reset form
+            form.reset();
+            togglePaymentFields(requestType);
+            
+            // Show success message
+                    showSuccessMessage(`Request submitted and payment processed successfully! Your request ID is: ${newRequest.id}. Amount paid: ${amount.toLocaleString()} LBP`);
+                }, 1000);
+            } else {
+                // In-person payment - no payment processing needed
+                const newRequest = {
+                    id: 'REQ' + String(mockData.requests.length + 1).padStart(3, '0'),
+                    type: getRequestTypeName(requestType),
+                    status: 'Pending',
+                    date: new Date().toISOString().split('T')[0],
+                    citizen: formData.get('fullName'),
+                    email: formData.get('email'),
+                    phone: formData.get('phone'),
+                    amount: amount,
+                    paymentType: paymentType,
+                    paymentStatus: 'Pending'
+                };
+                
+                mockData.requests.push(newRequest);
+                saveMockData();
+                
+                // Reset button
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+                
+                // Close modal
+                const formModal = form.closest('.request-form-modal');
+                if (formModal) {
+                    formModal.classList.remove('active');
+                    document.body.style.overflow = 'auto';
+                }
+                
+                // Reset form
+                form.reset();
+                togglePaymentFields(requestType);
+                
+                // Show success message
+                showSuccessMessage(`Request submitted successfully! Your request ID is: ${newRequest.id}. Please pay ${amount.toLocaleString()} LBP when you visit the municipal office.`);
+            }
+        }, 1500);
+    }
+});
+
+function getRequestTypeName(requestType) {
+    const typeMap = {
+        'building-permit': 'Building Permit Application',
+        'occupancy-permit': 'Occupancy Permit',
+        'zoning-certificate': 'Zoning & Servitude Certificate',
+        'property-content': 'Property Content Certificate',
+        'violation-settlement': 'Building Violation Settlement',
+        'subdivision': 'Subdivision Request',
+        'financial-clearance': 'Municipal Financial Clearance',
+        'advertisement-permit': 'Permanent Advertisement Permit'
+    };
+    return typeMap[requestType] || requestType;
+}
+
+function getRequestPrice(requestType) {
+    const priceMap = {
+        'building-permit': 500000,
+        'occupancy-permit': 300000,
+        'zoning-certificate': 150000,
+        'property-content': 100000,
+        'violation-settlement': 1000000,
+        'subdivision': 750000,
+        'financial-clearance': 200000,
+        'advertisement-permit': 400000
+    };
+    return priceMap[requestType] || 0;
 }
 
 // Override the original initialization

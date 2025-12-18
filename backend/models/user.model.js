@@ -77,10 +77,15 @@ const findAll = async (filters = {}) => {
 };
 
 const findByEmail = async (email) => {
-  const result = await query('SELECT * FROM users WHERE email = ?', [email]);
+  if (!email) {
+    return null;
+  }
+  
+  const result = await query('SELECT * FROM users WHERE email = ?', [email.trim()]);
   if (result.rowCount === 0) {
     return null;
   }
+  
   const user = result.rows[0];
   return {
     id: user.id,

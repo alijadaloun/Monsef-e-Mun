@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Ask Monsef - Municipality FAQ Chatbot">
+    <title>Ask Monsef – e-Municipality Chatbot</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .chatbot-section { max-width: 700px; margin: 70px auto 40px; padding: 0 1rem; }
+        .chatbot-title { font-size: 2rem; text-align: center; margin-bottom: 0.5rem; color: var(--accent-blue); }
+        .chatbot-lead { color: var(--text-light); text-align: center; margin-bottom: 2rem; }
+        .chat-window { background: #fff; border-radius: 1rem; box-shadow: 0 4px 24px var(--shadow-light); padding: 1.5rem; min-height: 320px; max-height: 450px; overflow-y: auto; margin-bottom: 1rem; }
+        .chat-msg { margin-bottom: 1.25rem; display: flex; align-items: flex-start; gap: 0.8rem; }
+        .chat-msg.user { flex-direction: row-reverse; }
+        .chat-avatar { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: bold; }
+        .chat-msg.user .chat-avatar { background: var(--accent-green); }
+        .chat-bubble { background: var(--secondary-grey); padding: 0.75rem 1.25rem; border-radius: 1.2em; font-size: 1rem; max-width: 83%; }
+        .chat-msg.user .chat-bubble { background: var(--accent-blue); color: #fff; }
+        .chatbot-form { display: flex; gap: 0.5rem; }
+        .chatbot-input { flex: 1; padding: 0.8rem; border-radius: var(--radius-md); border: 2px solid var(--accent-grey); font-size: 1rem; }
+        .chatbot-btn { padding: 0 1.5em; border-radius: var(--radius-md); border: none; background: var(--accent-blue); color: #fff; font-size: 1.1em; font-weight: 500; cursor: pointer; transition: background 0.2s; }
+        .chatbot-btn:hover { background: var(--accent-green); color: var(--text-dark); }
+        .suggested-questions { margin: 0.5rem 0; text-align: center; }
+        .suggested-questions button { background: var(--secondary-grey); color: var(--accent-blue); border: 1px solid var(--accent-blue); border-radius: .8em; margin: 0.2em; padding: 0.45em 1.2em; font-size: .97em; cursor: pointer; transition: background .17s; }
+        .suggested-questions button:hover { background: var(--accent-blue); color: #fff; }
+        @media(max-width:600px){ .chat-window{min-height:210px;padding:0.6rem;} .chatbot-title{font-size:1.35rem;} }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar container">
+            <div class="logo">
+                <a href="index.html">
+                    <img src="images/Capture.PNG" alt="Monsef Municipality Logo" class="logo-image">
+                    <span>Monsef e-Municipality</span>
+                </a>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link">Home</a></li>
+                <li><a href="askmonsef.html" class="nav-link active">Ask Mounsif</a></li>
+                <li><a href="contact.html" class="nav-link">Contact Us</a></li>
+            </ul>
+            <div class="nav-actions">
+                <a href="login.html" class="btn btn-outline" style="margin-right: 10px;">Login</a>
+                <a href="signup.html" class="btn btn-primary">Sign Up</a>
+                <button class="theme-toggle" id="theme-toggle" title="Toggle Theme"><i class="fas fa-moon"></i></button>
+                <button class="mobile-menu-toggle" id="mobile-menu-toggle">☰</button>
+            </div>
+        </nav>
+    </header>
+    <section class="chatbot-section">
+        <div class="chatbot-title"><i class="fas fa-robot"></i> Ask Monsef</div>
+        <p class="chatbot-lead">How can we help you? Type your question or select one below.</p>
+        <div class="chat-window" id="chat-window">
+            <div class="chat-msg">
+                <div class="chat-avatar"><i class="fas fa-robot"></i></div>
+                <div class="chat-bubble">Hi! I can answer your municipality questions in English or Arabic. Try asking about certificates, permits, news, contact, or technical issues.</div>
+            </div>
+        </div>
+        <form class="chatbot-form" id="chatbot-form">
+            <input class="chatbot-input" id="chatbot-input" autocomplete="off" placeholder="Type your question here..." required>
+            <button class="chatbot-btn" type="submit"><i class="fas fa-paper-plane"></i></button>
+        </form>
+    </section>
+    <script>
+    // Theme toggle (if already present on site)
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    if(themeToggleBtn){themeToggleBtn.onclick=()=>{document.body.classList.toggle('dark-mode');};}
+
+    // Chatbot logic
+    const chatWindow = document.getElementById('chat-window');
+    const chatbotForm = document.getElementById('chatbot-form');
+    const chatbotInput = document.getElementById('chatbot-input');
+
+    function appendMsg(from, text) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'chat-msg' + (from === 'user' ? ' user' : '');
+        const avatarIcon = from === 'user' 
+            ? '<i class="fas fa-user"></i>' 
+            : '<i class="fas fa-robot"></i>';
+        msgDiv.innerHTML = `<div class="chat-avatar">${avatarIcon}</div><div class="chat-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+        chatWindow.appendChild(msgDiv);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    async function askMonsef(question) {
+        appendMsg('user', question);
+        chatbotInput.value = '';
+        appendMsg('ai', '...');
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+        try {
+            const faqText = `Q1: What are the required documents for the “Ifādat Mohtawayāt” (content certificate)? A1: You will need: a filled-out request form, a copy of your ID or passport, proof of address (electricity bill or similar), and any related clearance certificate. Please submit these online or directly at the municipality.
+Q2: What are the working hours of the municipality? A2: The municipality’s offices are open from Monday to Friday, 8:00 AM to 4:00 PM. On public holidays the offices are closed.
+Q3: How can I apply for a construction permit? A3: To apply, first download or fill online the construction-permit form, attach a site plan, a structural engineer’s approval, and your ID copy. Submit via the citizen website or at the permits department. The approval process typically takes 7-14 business days.
+Q4: Where can I find the latest news or announcements from the municipality? A4: Visit the News page on the citizen website—announcements, events and municipal decisions are posted there. You also can subscribe to email or WhatsApp updates.
+Q5: How can I contact the municipality or send a request online? A5: On the citizen website you will find a Contact/Requests page where you can fill a form, upload documents, and submit your request electronically. Alternatively you may call or visit the municipality’s main desk.
+Q6: Can citizens living abroad submit requests online? A6: Yes — the system is designed to allow Lebanese citizens living abroad to submit requests remotely. You must register with a valid email and national ID, and upload scanned documents.
+Q7: What types of requests can I submit through the website? A7: You can submit about 8 key request types such as: content certificate (Ifādat Mohtawayāt), business registration, address change, waste service complaint, public lighting fault, etc.
+Q8: How long does it take to process a typical request? A8: For most standard requests we aim to complete processing in 3-5 business days. Complex requests (e.g., construction permits) may take up to 2 weeks. You can track status online.
+Q9: How can I participate in a poll or vote on a municipal decision? A9: On the citizen website, go to the Polls page, choose the active poll, log in (or enter your citizen ID), and submit your vote. Results are displayed once polling ends.
+Q10: What should I do if I face a technical problem on the website? A10: If you encounter a technical issue (login error, form upload problem, etc.), please use the Help/Support link at the bottom of every page, fill the support form, or email support@monsef.gov.lb. We aim to respond within 24 hours.
+Q1: ما هي الأوراق المطلوبة لإفادة محتويات؟ A1: تحتاج إلى: استمارة طلب مملوءة، نسخة من الهوية أو جواز السفر، إثبات عنوان (فاتورة كهرباء أو ما شابه)، وأية شهادة تخليص مرتبطة. يُرجى تقديمها عبر الإنترنت أو مباشرة في البلدية.
+Q2: ما هي أوقات دوام البلدية؟ A2: مكاتب البلدية مفتوحة من الاثنين إلى الجمعة، من 8:00 صباحاً إلى 4:00 مساءً. في العطلات الرسمية تكون المكاتب مغلقة.
+Q3: كيف يمكنني التقدم للحصول على رخصة بناء؟ A3: للتقديم، حمّل أو عبّئ عبر الإنترنت استمارة رخصة البناء، أرفق مخطط الموقع، موافقة مهندس إنشائي، ونسخة من الهوية. قدّمها عبر موقع المواطن أو في دائرة الرخص. عادة تستغرق الموافقة من ٧ إلى ١٤ يوماً عمل.
+Q4: أين يمكنني العثور على آخر الأخبار والإعلانات من البلدية؟ A4: زُر صفحة الأخبار في موقع المواطن – يتم نشر الإعلانات، الفعاليات، وقرارات البلدية هناك. يمكنك أيضاً الاشتراك في تحديثات البريد الإلكتروني أو WhatsApp.
+Q5: كيف يمكنني التواصل مع البلدية أو إرسال طلب عبر الإنترنت؟ A5: على موقع المواطن ستجد صفحة التواصل/الطلبات حيث يمكنك تعبئة استمارة، رفع وثائق، وتقديم طلبك إلكترونياً. بدلاً من ذلك يمكنك الاتصال أو زيارة مكتب البلدية الرئيسي.
+Q6: هل يمكن للمغتربين تقديم الطلبات عبر الإنترنت؟ A6: نعم – النظام مصمم ليستقبل طلبات المواطنين اللبنانيين المقيمين في الخارج عن بُعد. يجب التسجيل ببريد إلكتروني صالح ورقم الهوية، وتحميل المستندات الممسوحة ضوئياً.
+Q7: ما هي أنواع الطلبات التي يمكنني تقديمها عبر الموقع الإلكتروني؟ A7: يمكنك تقديم حوالي ٨ أنواع طلب رئيسية مثل: إفادة محتويات، تسجيل نشاط تجاري، تغيير عنوان، شكوى خدمة النفايات، عطل إنارة عامة، الخ.
+Q8: كم يستغرق عادةً معالجة الطلب؟ A8: لمعظم الطلبات القياسية نهدف لإتمام المعالجة خلال ٣‑٥ أيام عمل. الطلبات المعقدة (مثلاً رخص البناء) قد تستغرق حتى أسبوعين. يمكنك متابعة الحالة عبر الإنترنت.
+Q9: كيف يمكنني المشاركة في استفتاء أو التصويت على قرار بلدي؟ A9: على موقع المواطن، اذهب إلى صفحة الاستفتاءات، اختر الاستفتاء النشط، سجل الدخول (أو ادخل رقم الهوية)، وقدم صوتك. تُعرض النتائج بعد انتهاء التصويت.
+Q10: ماذا أفعل إذا واجهت مشكلة تقنية على الموقع الإلكتروني؟ A10: إذا واجهت خطأ تقنياً (مشكلة تسجيل دخول، أو رفع استمارة، الخ)، يرجى استخدام رابط المساعدة/الدعم أسفل كل صفحة، أو تعبئة استمارة الدعم، أو إرسال بريد إلى support@monsef.gov.lb. نحرص على الرد خلال ٢٤ ساعة.`;
+            const sysPrompt = `You are Monsef Municipality's digital assistant. ONLY answer using the information provided in the following FAQ file, using the exact wording. If the user's question is not in this file, respond: 'Sorry, I can only answer the frequently asked questions given to me.' Here is the full FAQ:
+\n${faqText}\n`;
+            // Use your OpenRouter API call (replace for deployment)
+            const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer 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'
+                },
+                body: JSON.stringify({
+                    "model": "deepseek/deepseek-chat-v3.1",
+                    "messages": [
+                        {"role": "system", "content": sysPrompt},
+                        {"role": "user", "content": question}
+                    ]
+                })
+            });
+            const data = await res.json();
+            // Remove the loading '...'
+            const bubbles = chatWindow.querySelectorAll('.chat-bubble');
+            if(bubbles.length >= 2) bubbles[bubbles.length-1].parentElement.remove();
+            appendMsg('ai', (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ? data.choices[0].message.content : 'Sorry, I can only answer the frequently asked questions given to me.');
+        } catch(err) {
+            // Remove loading
+            const bubbles = chatWindow.querySelectorAll('.chat-bubble');
+            if(bubbles.length >= 2) bubbles[bubbles.length-1].parentElement.remove();
+            appendMsg('ai', 'There was a problem reaching the municipal assistant. Please try again soon.');
+        }
+    }
+
+    chatbotForm.onsubmit = e => {
+        e.preventDefault();
+        const v = chatbotInput.value.trim();
+        if(v) askMonsef(v);
+    };
+    </script>
+</body>
+</html>

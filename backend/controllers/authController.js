@@ -15,34 +15,25 @@ const login = async (req, res) => {
       return sendError(res, 400, 'Email and password are required');
     }
 
-    const user = await UserModel.findByEmail(email);
+    const user = await UserModel.findByEmail(email.trim());
     if (!user) {
-      return sendError(res, 401, 'Invalid credentials');
+      return sendError(res, 401, 'Invalid email or password');
     }
 
     if (!user.is_active) {
-      return sendError(res, 403, 'Account is deactivated. Please contact support.');
-    }
-
-    if (!user.password_hash) {
-      return sendError(res, 401, 'Invalid credentials');
+      return sendError(res, 403, 'Account is deactivated');
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password_hash);
     if (!isPasswordValid) {
-      return sendError(res, 401, 'Invalid credentials');
+      return sendError(res, 401, 'Invalid email or password');
     }
 
     if (!process.env.JWT_SECRET) {
-      console.error('JWT_SECRET is not set in environment variables');
       return sendError(res, 500, 'Server configuration error');
     }
 
-    const token = jwt.sign(
-      { id: user.id },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' });
 
     const userRoles = await UserRoleModel.findByUserId(user.id);
     const roles = userRoles.map(ur => ur.role_name);
@@ -61,19 +52,14 @@ const login = async (req, res) => {
       }
     });
   } catch (error) {
-    return handleControllerError(res, error, 'Error during login');
+    console.error('Login error:', error);
+    return sendError(res, 500, 'Login failed');
   }
 };
 
 const register = async (req, res) => {
   try {
-    const {
-      first_name,
-      last_name,
-      email,
-      phone,
-      password
-    } = req.body;
+    const { first_name, last_name, email, phone, password } = req.body;
 
     if (!first_name || !last_name || !email || !password) {
       return sendError(res, 400, 'first_name, last_name, email, and password are required');
@@ -98,7 +84,7 @@ const register = async (req, res) => {
       id: userId,
       first_name,
       last_name,
-      email,
+      email: email.trim(),
       phone: phone || null,
       password_hash: passwordHash,
       is_active: true,
@@ -117,15 +103,10 @@ const register = async (req, res) => {
     const roles = userRoles.map(ur => ur.role_name);
 
     if (!process.env.JWT_SECRET) {
-      console.error('JWT_SECRET is not set in environment variables');
       return sendError(res, 500, 'Server configuration error');
     }
 
-    const token = jwt.sign(
-      { id: user.id },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' });
 
     return sendSuccess(res, 201, 'User registered successfully', {
       token,
@@ -141,7 +122,8 @@ const register = async (req, res) => {
       }
     });
   } catch (error) {
-    return handleControllerError(res, error, 'Error during registration');
+    console.error('Registration error:', error);
+    return sendError(res, 500, 'Registration failed');
   }
 };
 
